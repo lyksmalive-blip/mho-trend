@@ -1,0 +1,357 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MHO 커뮤니티 동향</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&family=Noto+Serif+KR:wght@400;600&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.9.0/d3.min.js"></script>
+<style>
+:root {
+  --bg: #f7f6f2; --panel: #ffffff; --fg: #1d1c1a; --muted: #6d6a63; --line: #e4e1d9;
+  --ok: #2f8f5b; --bad: #c8463d; --warn: #c28a12; --neutral: #b9b4a8; --accent: #3d5a80;
+  --grid: #ebe8e0; --ref: #55524b; --shadow: 0 8px 24px rgba(0,0,0,.10);
+}
+@media (prefers-color-scheme: dark) {
+  :root { --bg: #161614; --panel: #1f1f1c; --fg: #ecebe6; --muted: #a29f97; --line: #34332f;
+    --ok: #4cb37c; --bad: #e0675d; --warn: #dba73a; --neutral: #5d5a54; --accent: #7aa2d6;
+    --grid: #2a2926; --ref: #c9c6be; --shadow: 0 8px 24px rgba(0,0,0,.45); }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--fg); font-family: 'Noto Sans KR', system-ui, sans-serif; font-size: 15px; line-height: 1.55; }
+a { color: var(--accent); }
+.wrap { max-width: 1120px; margin: 0 auto; padding: 32px 16px 64px; display: flex; flex-direction: column; gap: 32px; }
+h1 { font-family: 'Noto Serif KR', serif; font-weight: 600; font-size: 30px; margin: 0 0 8px; letter-spacing: -0.01em; }
+h2 { font-size: 17px; font-weight: 700; margin: 0; }
+.lede { margin: 0; color: var(--muted); }
+.lede b { color: var(--fg); font-weight: 700; font-variant-numeric: tabular-nums; }
+.flag { display: inline-block; padding: 1px 9px; border-radius: 999px; font-size: 12px; font-weight: 700; color: #fff; background: var(--bad); margin-left: 6px; }
+.flag:empty { display: none; }
+.updated { font-size: 12px; color: var(--muted); margin-top: 6px; }
+.cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; }
+.card { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 18px; display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.card .label { font-size: 12.5px; color: var(--muted); }
+.card .num { font-family: 'Noto Serif KR', serif; font-size: 30px; line-height: 1.2; font-variant-numeric: tabular-nums; }
+.card .sub { font-size: 12.5px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.good { color: var(--ok) !important; } .badc { color: var(--bad) !important; } .warnc { color: var(--warn) !important; }
+.sec { display: flex; flex-direction: column; gap: 10px; }
+.note { font-size: 12.5px; color: var(--muted); margin: 0; }
+.panel { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 16px; }
+.chart { position: relative; min-height: 270px; width: 100%; }
+.chart.short { min-height: 160px; }
+.chart svg { display: block; overflow: visible; }
+.chart text { font-size: 12px; fill: var(--muted); }
+.tip { position: absolute; pointer-events: none; background: var(--panel); border: 1px solid var(--line); box-shadow: var(--shadow); border-radius: 8px; padding: 8px 12px; font-size: 12.5px; line-height: 1.5; white-space: nowrap; z-index: 5; }
+.legend { display: flex; flex-wrap: wrap; gap: 14px; font-size: 12.5px; color: var(--muted); }
+.legend span::before { content: ""; display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 6px; vertical-align: -1px; background: var(--sw); }
+.bar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+select { font: inherit; color: var(--fg); background-color: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px; }
+.grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 16px; }
+.issues { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.issues li { display: grid; grid-template-columns: 3em 1fr auto; gap: 10px; align-items: baseline; padding: 9px 0; border-bottom: 1px solid var(--line); }
+.issues li:last-child { border-bottom: 0; }
+.issues .n { font-variant-numeric: tabular-nums; font-weight: 700; color: var(--bad); }
+.issues .ch { font-size: 12px; color: var(--muted); white-space: nowrap; }
+.empty { color: var(--muted); font-size: 13px; padding: 10px 0; }
+details.more > summary { list-style: none; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; padding: 9px 18px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); font-weight: 700; }
+details.more > summary::-webkit-details-marker { display: none; }
+details.more > summary:hover { border-color: var(--muted); }
+details.more .c, details.more[open] .o { display: none; }
+details.more[open] .c { display: inline; }
+.more-body { margin-top: 14px; display: flex; flex-direction: column; gap: 10px; }
+.tablewrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); }
+table { width: 100%; border-collapse: collapse; font-size: 14px; }
+th, td { text-align: left; padding: 9px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { font-size: 12px; color: var(--muted); font-weight: 500; white-space: nowrap; }
+td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+.pill { font-size: 12.5px; font-weight: 700; white-space: nowrap; }
+.count { font-size: 12.5px; color: var(--muted); }
+.err { background: var(--panel); border: 1px solid var(--bad); color: var(--bad); border-radius: 12px; padding: 14px 16px; }
+.skel { color: transparent !important; background: var(--grid); border-radius: 6px; }
+footer { font-size: 12px; color: var(--muted); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>MHO 커뮤니티 동향</h1>
+    <p class="lede">최근 취합일 <b id="l-date" class="skel">0000</b> 동향은 <b id="l-total" class="skel">000</b>건으로, 직전 14일 평균 <b id="l-base" class="skel">000</b>건 대비 <b id="l-change" class="skel">00%</b>입니다. 부정 비중은 <b id="l-neg" class="skel">00%</b>입니다.<span class="flag" id="l-flag"></span></p>
+    <div class="updated" id="updated"></div>
+  </header>
+
+  <div id="error" class="err" hidden></div>
+
+  <section class="cards" aria-label="최근 취합일 요약">
+    <div class="card"><span class="label">최근 취합일 동향 건수</span><span class="num" id="k-total">—</span><span class="sub" id="k-total-sub">—</span></div>
+    <div class="card"><span class="label">부정 비중</span><span class="num" id="k-neg">—</span><span class="sub">부정 <span id="k-neg-n">—</span>건 · 평소 <span id="k-neg-base">—</span></span></div>
+    <div class="card"><span class="label">이상치 발생일 (최근 14일)</span><span class="num" id="k-flags">—</span><span class="sub" id="k-flags-sub">—</span></div>
+    <div class="card"><span class="label">최근 취합일 검수 상태</span><span class="num" id="k-review">—</span><span class="sub">담당자가 검수를 마치면 '확정'</span></div>
+  </section>
+
+  <section class="sec">
+    <h2>일별 동향 건수와 이상치</h2>
+    <p class="note">막대는 분류별 건수, 점선은 직전 14일 평균입니다. 평균의 1.6배 이상이면 급증, 0.4배 이하면 급감으로 표시합니다. 막대를 누르면 아래 상세가 그날로 바뀝니다.</p>
+    <div class="legend" aria-hidden="true">
+      <span style="--sw: var(--ok)">긍정</span><span style="--sw: var(--bad)">부정</span><span style="--sw: var(--neutral)">중립</span><span style="--sw: var(--warn)">확인 필요</span>
+    </div>
+    <div class="panel"><div class="chart" id="trend"></div></div>
+  </section>
+
+  <section class="sec">
+    <div class="bar">
+      <h2>선택한 날짜</h2>
+      <select id="datesel" aria-label="날짜 선택"></select>
+    </div>
+    <div class="grid2">
+      <div class="panel sec"><h2>채널별 건수</h2><div class="chart short" id="channels"></div></div>
+      <div class="panel sec"><h2>주요 부정 동향</h2><ul class="issues" id="issues"></ul></div>
+    </div>
+  </section>
+
+  <section class="sec">
+    <details class="more">
+      <summary><span class="o">동향 상세 보기 ▾</span><span class="c">동향 상세 접기 ▴</span></summary>
+      <div class="more-body">
+        <div class="bar">
+          <select id="f-ch" aria-label="채널">
+            <option value="">전체 채널</option><option>아카라이브</option><option>X</option><option>디시 인사이드</option><option>디스코드</option><option>네이버 라운지</option>
+          </select>
+          <select id="f-sent" aria-label="분류">
+            <option value="">전체 분류</option><option>긍정</option><option>부정</option><option>중립</option><option>확인 필요</option>
+          </select>
+          <span class="count" id="detail-count"></span>
+        </div>
+        <div class="tablewrap">
+          <table>
+            <thead><tr><th>채널</th><th>분류</th><th>내용</th><th class="num">개수</th><th>원문</th></tr></thead>
+            <tbody id="detail"></tbody>
+          </table>
+        </div>
+      </div>
+    </details>
+  </section>
+
+  <footer>커뮤니티(디시인사이드·아카라이브·X·디스코드·네이버 라운지) 게시글을 담당자가 검수해 정리한 동향입니다. 데이터는 1시간마다 갱신됩니다.</footer>
+</div>
+
+<script>
+const API = 'https://rgxhyhuvlljmknaseqbw.supabase.co/rest/v1';
+const KEY = 'sb_publishable_FXaA1vcQujb69piHpQvbmQ_y1bclQQ3';   // 공개용 읽기 키 (쓰기 불가)
+const GAME = 'mho';
+
+const S = { daily: [], days: [], items: {}, date: null, ch: '', sent: '' };
+const $ = (id) => document.getElementById(id);
+const fmtInt = d3.format(',');
+const fmtPct = d3.format('.0%');
+const signed = (v) => (v > 0 ? '+' : v < 0 ? '−' : '±') + fmtPct(Math.abs(v));
+const parse = d3.utcParse('%Y-%m-%d');
+const day = (s) => { const d = parse(s); return d ? `${d.getUTCMonth() + 1}/${d.getUTCDate()} (${'일월화수목금토'[d.getUTCDay()]})` : s; };
+const short = (s) => { const d = parse(s); return d ? `${d.getUTCMonth() + 1}/${d.getUTCDate()}` : s; };
+const css = (v) => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+const SENT = { '긍정': '--ok', '부정': '--bad', '중립': '--muted', '확인 필요': '--warn' };
+const safeUrl = (u) => (/^https?:\/\//.test(u || '') ? u : '');
+
+async function get(path) {
+  const r = await fetch(API + path, { headers: { apikey: KEY } });
+  if (!r.ok) throw new Error(`데이터를 불러오지 못했습니다 (${r.status})`);
+  return r.json();
+}
+const num = (v) => (v === null || v === undefined || v === '' ? null : Number(v));
+
+async function load() {
+  try {
+    const [daily, days] = await Promise.all([
+      get(`/daily_anomaly?game_id=eq.${GAME}&select=date,channel,total,positive,negative,neutral,pending,baseline,ratio,neg_share_base,flag&order=date,channel`),
+      get(`/trend_days?game_id=eq.${GAME}&select=date,reviewed,synced_at&order=date`),
+    ]);
+    S.daily = daily.map((r) => ({ ...r, total: num(r.total) || 0, positive: num(r.positive) || 0, negative: num(r.negative) || 0,
+      neutral: num(r.neutral) || 0, pending: num(r.pending) || 0, baseline: num(r.baseline), ratio: num(r.ratio), neg_share_base: num(r.neg_share_base) }));
+    S.days = days;
+    const dates = [...new Set(S.daily.map((r) => r.date))].sort();
+    S.date = dates[dates.length - 1] || null;
+    const lastSync = d3.max(days, (d) => d.synced_at);
+    if (lastSync) $('updated').textContent = '마지막 갱신 ' + new Date(lastSync).toLocaleString('ko-KR', { timeZone: 'Asia/Seoul', month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+    drawLatest(); drawTrend(); drawDateSel(); await drawDay();
+  } catch (e) {
+    $('error').hidden = false; $('error').textContent = e.message;
+    document.querySelectorAll('.skel').forEach((el) => { el.classList.remove('skel'); el.textContent = '—'; });
+  }
+}
+
+function drawLatest() {
+  const all = S.daily.filter((r) => r.channel === '전체');
+  document.querySelectorAll('.skel').forEach((el) => el.classList.remove('skel'));
+  if (!all.length) return;
+  const last = all[all.length - 1];
+  const flagged = all.slice(-14).filter((r) => r.flag);
+  const rev = S.days.find((d) => d.date === last.date);
+  const change = last.baseline ? last.total / last.baseline - 1 : null;
+  const neg = last.total ? last.negative / last.total : null;
+  $('l-date').textContent = day(last.date);
+  $('l-total').textContent = fmtInt(last.total);
+  $('l-base').textContent = last.baseline === null ? '—' : fmtInt(Math.round(last.baseline));
+  $('l-change').textContent = change === null ? '비교 불가' : signed(change);
+  $('l-neg').textContent = neg === null ? '—' : fmtPct(neg);
+  $('l-flag').textContent = last.flag || '';
+  $('k-total').textContent = fmtInt(last.total);
+  $('k-total-sub').textContent = change === null ? '비교할 이전 데이터 없음' : `직전 14일 평균 대비 ${signed(change)}`;
+  $('k-total-sub').className = 'sub' + (last.flag === '급증' || last.flag === '급감' ? ' badc' : '');
+  $('k-neg').textContent = neg === null ? '—' : fmtPct(neg);
+  $('k-neg').className = 'num' + (last.flag === '부정 비율 상승' ? ' badc' : '');
+  $('k-neg-n').textContent = fmtInt(last.negative);
+  $('k-neg-base').textContent = last.neg_share_base === null ? '—' : fmtPct(last.neg_share_base);
+  $('k-flags').textContent = flagged.length + '일';
+  $('k-flags').className = 'num' + (flagged.length ? ' warnc' : '');
+  const lf = flagged[flagged.length - 1];
+  $('k-flags-sub').textContent = lf ? `마지막: ${short(lf.date)} ${lf.flag}` : '이상치 없음';
+  $('k-review').textContent = rev && rev.reviewed ? '확정' : '잠정';
+  $('k-review').className = 'num ' + (rev && rev.reviewed ? 'good' : 'warnc');
+}
+
+function drawTrend() {
+  const el = $('trend');
+  const rows = S.daily.filter((r) => r.channel === '전체');
+  el.replaceChildren();
+  if (!rows.length) { el.innerHTML = '<p class="empty">아직 데이터가 없습니다.</p>'; return; }
+  const keys = ['positive', 'negative', 'neutral', 'pending'];
+  const labels = { positive: '긍정', negative: '부정', neutral: '중립', pending: '확인 필요' };
+  const colors = { positive: css('--ok'), negative: css('--bad'), neutral: css('--neutral'), pending: css('--warn') };
+  const W = el.clientWidth || 600, H = 270, m = { t: 24, r: 8, b: 26, l: 46 };
+  const x = d3.scaleBand().domain(rows.map((r) => r.date)).range([m.l, W - m.r]).padding(0.22);
+  const ymax = d3.max(rows, (r) => Math.max(r.total, r.baseline || 0)) || 1;
+  const y = d3.scaleLinear().domain([0, ymax * 1.12]).nice().range([H - m.b, m.t]);
+  const svg = d3.select(el).append('svg').attr('width', W).attr('height', H).attr('role', 'img')
+    .attr('aria-label', `일별 동향 건수 막대 차트, ${rows[0].date}부터 ${rows[rows.length - 1].date}까지`);
+  svg.append('g').selectAll('line').data(y.ticks(4)).join('line')
+    .attr('x1', m.l).attr('x2', W - m.r).attr('y1', (v) => y(v)).attr('y2', (v) => y(v)).attr('stroke', css('--grid'));
+  svg.append('g').selectAll('text').data(y.ticks(4)).join('text')
+    .attr('x', m.l - 6).attr('y', (v) => y(v)).attr('dy', '0.32em').attr('text-anchor', 'end').text(fmtInt);
+  svg.append('g').selectAll('g').data(d3.stack().keys(keys)(rows)).join('g').attr('fill', (s) => colors[s.key])
+    .selectAll('rect').data((s) => s).join('rect')
+    .attr('x', (p) => x(p.data.date)).attr('width', x.bandwidth())
+    .attr('y', (p) => y(p[1])).attr('height', (p) => Math.max(0, y(p[0]) - y(p[1])))
+    .attr('opacity', (p) => (p.data.date === S.date ? 1 : 0.55));
+  svg.append('path').datum(rows.filter((r) => r.baseline !== null)).attr('fill', 'none').attr('stroke', css('--ref'))
+    .attr('stroke-width', 1.5).attr('stroke-dasharray', '4 3')
+    .attr('d', d3.line().x((r) => x(r.date) + x.bandwidth() / 2).y((r) => y(r.baseline)));
+  svg.append('g').selectAll('text').data(rows.filter((r) => r.flag)).join('text')
+    .attr('x', (r) => x(r.date) + x.bandwidth() / 2).attr('y', (r) => y(r.total) - 7).attr('text-anchor', 'middle')
+    .style('fill', css('--bad')).style('font-weight', 700).text((r) => r.flag);
+  const every = Math.max(1, Math.ceil(rows.length / Math.max(1, Math.floor((W - m.l) / 46))));
+  svg.append('g').selectAll('text').data(rows.filter((r, i) => i % every === 0 || r.date === S.date)).join('text')
+    .attr('x', (r) => x(r.date) + x.bandwidth() / 2).attr('y', H - 7).attr('text-anchor', 'middle')
+    .style('font-weight', (r) => (r.date === S.date ? 700 : null)).text((r) => short(r.date));
+  const tip = d3.select(el).append('div').attr('class', 'tip').style('display', 'none');
+  svg.append('g').selectAll('rect').data(rows).join('rect')
+    .attr('x', (r) => x(r.date) - (x.step() * x.paddingInner()) / 2).attr('width', x.step()).attr('y', m.t).attr('height', H - m.t - m.b)
+    .attr('fill', 'transparent').style('cursor', 'pointer')
+    .on('pointerenter pointermove', (ev, r) => {
+      const [px] = d3.pointer(ev, el);
+      tip.style('display', null).html('');
+      tip.append('b').text(day(r.date) + (r.flag ? ' · ' + r.flag : ''));
+      tip.append('div').text(`합계 ${fmtInt(r.total)}건` + (r.baseline !== null ? ` (평소 ${fmtInt(Math.round(r.baseline))}건)` : ''));
+      keys.forEach((k) => tip.append('div').text(`${labels[k]} ${fmtInt(r[k])}`));
+      const tw = tip.node().offsetWidth;
+      tip.style('left', Math.min(Math.max(0, px - tw / 2), W - tw) + 'px').style('top', '0px');
+    })
+    .on('pointerleave', () => tip.style('display', 'none'))
+    .on('click', (ev, r) => select(r.date));
+}
+
+function drawDateSel() {
+  const sel = $('datesel');
+  const dates = [...new Set(S.daily.map((r) => r.date))].sort().reverse();
+  sel.replaceChildren(...dates.map((v) => new Option(day(v), v)));
+  if (S.date) sel.value = S.date;
+}
+
+async function select(date) {
+  S.date = date;
+  $('datesel').value = date;
+  drawTrend();
+  await drawDay();
+}
+
+async function drawDay() {
+  drawChannels();
+  if (!S.date) return;
+  if (!S.items[S.date]) {
+    $('issues').innerHTML = '<li class="empty">불러오는 중…</li>';
+    try {
+      S.items[S.date] = await get(`/trend_items?game_id=eq.${GAME}&date=eq.${S.date}&select=id,channel,sentiment,content,post_count,link&order=post_count.desc&limit=1000`);
+    } catch (e) {
+      $('issues').innerHTML = '<li class="empty">동향을 불러오지 못했습니다.</li>';
+      return;
+    }
+  }
+  drawIssues(); drawDetail();
+}
+
+function drawChannels() {
+  const el = $('channels');
+  el.replaceChildren();
+  const rows = S.daily.filter((r) => r.date === S.date && r.channel !== '전체').sort((a, b) => b.total - a.total);
+  if (!rows.length) { el.innerHTML = '<p class="empty">이 날짜에는 데이터가 없습니다.</p>'; return; }
+  const W = el.clientWidth || 360, rowH = 32, m = { t: 2, r: 96, b: 2, l: 0 };
+  const svg = d3.select(el).append('svg').attr('width', W).attr('role', 'img').attr('aria-label', `${S.date} 채널별 동향 건수`);
+  const lab = svg.append('g').selectAll('text').data(rows).join('text').text((r) => r.channel);
+  m.l = (d3.max(lab.nodes(), (n) => n.getComputedTextLength()) || 70) + 12;
+  svg.attr('height', m.t + m.b + rows.length * rowH);
+  const x = d3.scaleLinear().domain([0, d3.max(rows, (r) => r.total) || 1]).range([0, Math.max(10, W - m.l - m.r)]);
+  lab.attr('x', 0).attr('y', (r, i) => m.t + i * rowH + rowH / 2).attr('dy', '0.32em');
+  const g = svg.append('g').selectAll('g').data(rows).join('g').attr('transform', (r, i) => `translate(${m.l},${m.t + i * rowH + 7})`);
+  g.append('rect').attr('height', rowH - 14).attr('width', (r) => Math.max(2, x(r.total))).attr('fill', css('--accent')).attr('rx', 3);
+  g.append('rect').attr('height', rowH - 14).attr('width', (r) => x(r.negative)).attr('fill', css('--bad')).attr('rx', 3);
+  g.append('text').attr('x', (r) => Math.max(2, x(r.total)) + 6).attr('y', (rowH - 14) / 2).attr('dy', '0.32em')
+    .text((r) => fmtInt(r.total) + (r.negative ? ` (부정 ${fmtInt(r.negative)})` : ''));
+}
+
+function drawIssues() {
+  const ul = $('issues');
+  const rows = (S.items[S.date] || []).filter((r) => r.sentiment === '부정').sort((a, b) => b.post_count - a.post_count).slice(0, 8);
+  if (!rows.length) { ul.innerHTML = '<li class="empty">이 날짜에는 부정 동향이 없습니다.</li>'; return; }
+  ul.replaceChildren(...rows.map((r) => {
+    const li = document.createElement('li');
+    const n = Object.assign(document.createElement('span'), { className: 'n', textContent: fmtInt(r.post_count) + '건' });
+    const url = safeUrl(r.link);
+    const body = document.createElement(url ? 'a' : 'span');
+    body.textContent = r.content;
+    if (url) { body.href = url; body.target = '_blank'; body.rel = 'noopener'; }
+    const ch = Object.assign(document.createElement('span'), { className: 'ch', textContent: r.channel });
+    li.append(n, body, ch);
+    return li;
+  }));
+}
+
+function drawDetail() {
+  const order = { '긍정': 0, '부정': 1, '중립': 2, '확인 필요': 3 };
+  const rows = (S.items[S.date] || []).filter((r) => (!S.ch || r.channel === S.ch) && (!S.sent || r.sentiment === S.sent))
+    .sort((a, b) => (order[a.sentiment] - order[b.sentiment]) || (b.post_count - a.post_count));
+  $('detail-count').textContent = `${day(S.date)} · ${fmtInt(rows.length)}개 항목 · ${fmtInt(d3.sum(rows, (r) => r.post_count))}건`;
+  const tb = $('detail');
+  if (!rows.length) { tb.innerHTML = '<tr><td colspan="5" class="empty">조건에 맞는 동향이 없습니다.</td></tr>'; return; }
+  tb.replaceChildren(...rows.map((r) => {
+    const tr = document.createElement('tr');
+    const td = (t, cls) => Object.assign(document.createElement('td'), { textContent: t, className: cls || '' });
+    const se = document.createElement('td');
+    const pill = Object.assign(document.createElement('span'), { className: 'pill', textContent: r.sentiment });
+    pill.style.color = `var(${SENT[r.sentiment] || '--muted'})`;
+    se.append(pill);
+    const lk = document.createElement('td');
+    const url = safeUrl(r.link);
+    if (url) lk.append(Object.assign(document.createElement('a'), { href: url, target: '_blank', rel: 'noopener', textContent: '열기' }));
+    tr.append(td(r.channel), se, td(r.content), td(fmtInt(r.post_count), 'num'), lk);
+    return tr;
+  }));
+}
+
+$('datesel').addEventListener('change', (e) => select(e.target.value));
+$('f-ch').addEventListener('change', (e) => { S.ch = e.target.value; drawDetail(); });
+$('f-sent').addEventListener('change', (e) => { S.sent = e.target.value; drawDetail(); });
+let rt;
+window.addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => { drawTrend(); drawChannels(); }, 150); });
+load();
+</script>
+</body>
+</html>
