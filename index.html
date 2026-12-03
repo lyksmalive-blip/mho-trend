@@ -51,7 +51,8 @@ select { font: inherit; color: var(--fg); background-color: var(--panel); border
 .issues { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
 .issues li { display: grid; grid-template-columns: 3em 1fr auto; gap: 10px; align-items: baseline; padding: 9px 0; border-bottom: 1px solid var(--line); }
 .issues li:last-child { border-bottom: 0; }
-.issues .n { font-variant-numeric: tabular-nums; font-weight: 700; color: var(--bad); }
+.issues .n { font-variant-numeric: tabular-nums; font-weight: 700; }
+.issues .ch { display: flex; gap: 8px; }
 .issues .ch { font-size: 12px; color: var(--muted); white-space: nowrap; }
 .empty { color: var(--muted); font-size: 13px; padding: 10px 0; }
 details.more > summary { list-style: none; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; padding: 9px 18px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); font-weight: 700; }
@@ -105,12 +106,12 @@ footer { font-size: 12px; color: var(--muted); }
     </div>
     <div class="grid2">
       <div class="panel sec"><h2>채널별 건수</h2><div class="chart short" id="channels"></div></div>
-      <div class="panel sec"><h2>주요 부정 동향</h2><ul class="issues" id="issues"></ul></div>
+      <div class="panel sec"><h2>주요 동향</h2><ul class="issues" id="issues"></ul></div>
     </div>
   </section>
 
   <section class="sec">
-    <details class="more">
+    <details class="more" open>
       <summary><span class="o">동향 상세 보기 ▾</span><span class="c">동향 상세 접기 ▴</span></summary>
       <div class="more-body">
         <div class="bar">
@@ -309,16 +310,22 @@ function drawChannels() {
 
 function drawIssues() {
   const ul = $('issues');
-  const rows = (S.items[S.date] || []).filter((r) => r.sentiment === '부정').sort((a, b) => b.post_count - a.post_count).slice(0, 8);
-  if (!rows.length) { ul.innerHTML = '<li class="empty">이 날짜에는 부정 동향이 없습니다.</li>'; return; }
+  // '게임 정보 공유 및 단순 게시글'처럼 여러 글을 묶은 행은 빼고, 개수 많은 순으로 8개
+  const rows = (S.items[S.date] || []).filter((r) => !/^게임 정보 공유 및 단순 게시글/.test(r.content))
+    .sort((a, b) => b.post_count - a.post_count).slice(0, 8);
+  if (!rows.length) { ul.innerHTML = '<li class="empty">이 날짜에는 동향이 없습니다.</li>'; return; }
   ul.replaceChildren(...rows.map((r) => {
     const li = document.createElement('li');
     const n = Object.assign(document.createElement('span'), { className: 'n', textContent: fmtInt(r.post_count) + '건' });
+    n.style.color = `var(${SENT[r.sentiment] || '--muted'})`;
     const url = safeUrl(r.link);
     const body = document.createElement(url ? 'a' : 'span');
     body.textContent = r.content;
     if (url) { body.href = url; body.target = '_blank'; body.rel = 'noopener'; }
-    const ch = Object.assign(document.createElement('span'), { className: 'ch', textContent: r.channel });
+    const ch = document.createElement('span'); ch.className = 'ch';
+    const pill = Object.assign(document.createElement('span'), { className: 'pill', textContent: r.sentiment });
+    pill.style.color = `var(${SENT[r.sentiment] || '--muted'})`;
+    ch.append(pill, document.createTextNode(r.channel));
     li.append(n, body, ch);
     return li;
   }));
