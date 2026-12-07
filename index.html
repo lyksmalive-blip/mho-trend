@@ -3,362 +3,840 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>MHO 커뮤니티 동향</title>
+<title>MHO 커뮤니티 동향 주간 리포트</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&family=Noto+Serif+KR:wght@400;600&display=swap" rel="stylesheet">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600;700&display=swap" rel="stylesheet">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.9.0/d3.min.js"></script>
 <style>
 :root {
-  --bg: #f7f6f2; --panel: #ffffff; --fg: #1d1c1a; --muted: #6d6a63; --line: #e4e1d9;
-  --ok: #2f8f5b; --bad: #c8463d; --warn: #c28a12; --neutral: #b9b4a8; --accent: #3d5a80;
-  --grid: #ebe8e0; --ref: #55524b; --shadow: 0 8px 24px rgba(0,0,0,.10);
+  --font-anthropic-sans: 'IBM Plex Sans KR', system-ui, -apple-system, sans-serif;
+  --font-anthropic-serif: 'IBM Plex Sans KR', system-ui, -apple-system, sans-serif;
+  --color-bg: #f7f6f2; --color-panel: #ffffff; --color-fg: #1d1c1a; --color-fg-muted: #6d6a63; --color-border-line: #e4e1d9;
+  --color-ok: #2f8f5b; --color-bad: #c8463d; --color-warn: #c28a12; --accent: #3d5a80;
+  --cds-chart-muted: #b9b4a8; --cds-chart-grid: #ebe8e0; --cds-chart-reference: #55524b; --cds-chart-status-critical: #c8463d;
+  --cds-text-secondary: #6d6a63; --cds-surface-popover: #ffffff; --cds-border: #e4e1d9; --cds-shadow-popover: 0 8px 24px rgba(0,0,0,.10);
+  --cds-radius: 10px; --cds-pad-sm: 6px; --cds-pad-md: 10px; --cds-pad-lg: 16px;
+  --cds-gap-xs: 4px; --cds-gap-sm: 8px; --cds-gap-md: 12px; --cds-gap-lg: 20px; --cds-gap-xl: 36px;
+  --cds-font-size-caption: 13px; --cds-font-size-body: 15px; --cds-font-size-heading: 18px; --cds-font-size-title: 30px;
+  --cds-font-weight-medium: 600;
 }
 @media (prefers-color-scheme: dark) {
-  :root { --bg: #161614; --panel: #1f1f1c; --fg: #ecebe6; --muted: #a29f97; --line: #34332f;
-    --ok: #4cb37c; --bad: #e0675d; --warn: #dba73a; --neutral: #5d5a54; --accent: #7aa2d6;
-    --grid: #2a2926; --ref: #c9c6be; --shadow: 0 8px 24px rgba(0,0,0,.45); }
+  :root {
+    --color-bg: #161614; --color-panel: #1f1f1c; --color-fg: #ecebe6; --color-fg-muted: #a29f97; --color-border-line: #34332f;
+    --color-ok: #4cb37c; --color-bad: #e0675d; --color-warn: #dba73a; --accent: #7aa2d6;
+    --cds-chart-muted: #5d5a54; --cds-chart-grid: #2a2926; --cds-chart-reference: #c9c6be; --cds-chart-status-critical: #e0675d;
+    --cds-text-secondary: #a29f97; --cds-surface-popover: #262623; --cds-border: #34332f; --cds-shadow-popover: 0 8px 24px rgba(0,0,0,.45);
+  }
 }
 * { box-sizing: border-box; }
-body { margin: 0; background: var(--bg); color: var(--fg); font-family: 'Noto Sans KR', system-ui, sans-serif; font-size: 15px; line-height: 1.55; }
+body { margin: 0; background: var(--color-bg); color: var(--color-fg); font-family: var(--font-anthropic-sans); font-size: var(--cds-font-size-body); line-height: 1.55; -webkit-font-smoothing: antialiased; }
 a { color: var(--accent); }
-.wrap { max-width: 1120px; margin: 0 auto; padding: 32px 16px 64px; display: flex; flex-direction: column; gap: 32px; }
-h1 { font-family: 'Noto Serif KR', serif; font-weight: 600; font-size: 30px; margin: 0 0 8px; letter-spacing: -0.01em; }
-h2 { font-size: 17px; font-weight: 700; margin: 0; }
-.lede { margin: 0; color: var(--muted); }
-.lede b { color: var(--fg); font-weight: 700; font-variant-numeric: tabular-nums; }
-.flag { display: inline-block; padding: 1px 9px; border-radius: 999px; font-size: 12px; font-weight: 700; color: #fff; background: var(--bad); margin-left: 6px; }
-.flag:empty { display: none; }
-.updated { font-size: 12px; color: var(--muted); margin-top: 6px; }
-.cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; }
-.card { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 18px; display: flex; flex-direction: column; gap: 4px; min-width: 0; }
-.card .label { font-size: 12.5px; color: var(--muted); }
-.card .num { font-family: 'Noto Serif KR', serif; font-size: 30px; line-height: 1.2; font-variant-numeric: tabular-nums; }
-.card .sub { font-size: 12.5px; color: var(--muted); font-variant-numeric: tabular-nums; }
-.good { color: var(--ok) !important; } .badc { color: var(--bad) !important; } .warnc { color: var(--warn) !important; }
-.sec { display: flex; flex-direction: column; gap: 10px; }
-.note { font-size: 12.5px; color: var(--muted); margin: 0; }
-.panel { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 16px; }
-.chart { position: relative; min-height: 270px; width: 100%; }
-.chart.short { min-height: 160px; }
-.chart svg { display: block; overflow: visible; }
-.chart text { font-size: 12px; fill: var(--muted); }
-.tip { position: absolute; pointer-events: none; background: var(--panel); border: 1px solid var(--line); box-shadow: var(--shadow); border-radius: 8px; padding: 8px 12px; font-size: 12.5px; line-height: 1.5; white-space: nowrap; z-index: 5; }
-.legend { display: flex; flex-wrap: wrap; gap: 14px; font-size: 12.5px; color: var(--muted); }
-.legend span::before { content: ""; display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 6px; vertical-align: -1px; background: var(--sw); }
-.bar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
-select { font: inherit; color: var(--fg); background-color: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px; }
-.grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 16px; }
-.issues { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
-.issues li { display: grid; grid-template-columns: 3em 1fr auto; gap: 10px; align-items: baseline; padding: 9px 0; border-bottom: 1px solid var(--line); }
-.issues li:last-child { border-bottom: 0; }
-.issues .n { font-variant-numeric: tabular-nums; font-weight: 700; }
-.issues .ch { display: flex; gap: 8px; }
-.issues .ch { font-size: 12px; color: var(--muted); white-space: nowrap; }
-.empty { color: var(--muted); font-size: 13px; padding: 10px 0; }
-details.more > summary { list-style: none; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; padding: 9px 18px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); font-weight: 700; }
-details.more > summary::-webkit-details-marker { display: none; }
-details.more > summary:hover { border-color: var(--muted); }
-details.more .c, details.more[open] .o { display: none; }
-details.more[open] .c { display: inline; }
-.more-body { margin-top: 14px; display: flex; flex-direction: column; gap: 10px; }
-.tablewrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); }
-table { width: 100%; border-collapse: collapse; font-size: 14px; }
-th, td { text-align: left; padding: 9px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
-th { font-size: 12px; color: var(--muted); font-weight: 500; white-space: nowrap; }
-td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
-.pill { font-size: 12.5px; font-weight: 700; white-space: nowrap; }
-.count { font-size: 12.5px; color: var(--muted); }
-.err { background: var(--panel); border: 1px solid var(--bad); color: var(--bad); border-radius: 12px; padding: 14px 16px; }
-.skel { color: transparent !important; background: var(--grid); border-radius: 6px; }
-footer { font-size: 12px; color: var(--muted); }
+.wrap { max-width: 1120px; margin: 0 auto; padding: 32px 16px 64px; }
+.dash-select { font: inherit; font-size: var(--cds-font-size-caption); color: var(--color-fg); background: var(--color-panel); border: 1px solid var(--color-border-line); border-radius: 8px; padding: 5px 28px 5px 10px; }
+.dash-skeleton { color: transparent !important; background: var(--cds-chart-grid); border-radius: 4px; }
+.mh-err { padding: 12px 16px; border: 1px solid var(--color-bad); color: var(--color-bad); border-radius: var(--cds-radius); background: var(--color-panel); }
+#mh-updated:empty { display: none; }
+
+.mh { font-family: var(--font-anthropic-sans); color: var(--color-fg); display: flex; flex-direction: column; gap: var(--cds-gap-xl); }
+.mh-head { display: flex; flex-direction: column; gap: var(--cds-gap-sm); }
+.mh-kicker { font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); margin: 0; letter-spacing: 0.02em; }
+.mh-head h1 { font-family: var(--font-anthropic-serif); font-weight: 400; font-size: var(--cds-font-size-title); margin: 0; }
+.mh-meta { display: flex; flex-wrap: wrap; align-items: center; gap: var(--cds-gap-sm) var(--cds-gap-lg); font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); }
+.mh-meta b { color: var(--color-fg); font-weight: var(--cds-font-weight-medium); }
+.mh-lede { margin: 0; color: var(--color-fg-muted); line-height: 1.7; }
+.mh-lede b { color: var(--color-fg); font-weight: var(--cds-font-weight-medium); font-variant-numeric: tabular-nums; }
+.mh-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: var(--cds-gap-md); }
+.mh-card { background: var(--color-panel); border: 1px solid var(--color-border-line); border-radius: var(--cds-radius); padding: var(--cds-pad-lg); display: flex; flex-direction: column; gap: var(--cds-gap-xs); min-width: 0; }
+.mh-card-label { font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); }
+.mh-card-num { font-family: var(--font-anthropic-serif); font-weight: 400; font-size: var(--cds-font-size-title); font-variant-numeric: tabular-nums; line-height: 1.2; }
+.mh-card-sub { font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); font-variant-numeric: tabular-nums; }
+.mh-good { color: var(--color-ok); } .mh-bad { color: var(--color-bad); } .mh-warn { color: var(--color-warn); }
+.mh-sec { display: flex; flex-direction: column; gap: var(--cds-gap-sm); }
+.mh-sec-h { display: flex; align-items: baseline; gap: var(--cds-gap-sm); flex-wrap: wrap; }
+.mh-no { font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); font-variant-numeric: tabular-nums; border: 1px solid var(--color-border-line); border-radius: 999px; padding: 0 8px; }
+.mh-sec h2 { font-size: var(--cds-font-size-heading); font-weight: var(--cds-font-weight-medium); margin: 0; }
+.mh-sec h3 { font-size: var(--cds-font-size-body); font-weight: var(--cds-font-weight-medium); margin: 0; }
+.mh-note { font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); margin: 0; line-height: 1.6; }
+.mh-chart { position: relative; min-height: 240px; width: 100%; }
+.mh-chart.mh-short { min-height: 160px; }
+.mh-chart svg { display: block; overflow: visible; }
+.mh-chart text { font-size: var(--cds-font-size-caption); fill: var(--cds-text-secondary); font-family: var(--font-anthropic-sans); }
+.mh-tip { position: absolute; pointer-events: none; background: var(--cds-surface-popover); border: 1px solid var(--cds-border); box-shadow: var(--cds-shadow-popover); border-radius: var(--cds-radius); padding: var(--cds-pad-sm) var(--cds-pad-md); font-size: var(--cds-font-size-caption); line-height: 1.5; white-space: nowrap; z-index: 5; }
+.mh-tip b { font-weight: var(--cds-font-weight-medium); }
+.mh-legend { display: flex; flex-wrap: wrap; gap: var(--cds-gap-md); font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); }
+.mh-legend span::before { content: ""; display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 5px; vertical-align: -1px; background: var(--sw); }
+.mh-bar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--cds-gap-sm); }
+.mh-bar label { font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); }
+.mh-overview { display: grid; grid-template-columns: minmax(180px, 220px) 1fr; gap: var(--cds-gap-lg); align-items: start; }
+@media (max-width: 640px) { .mh-overview { grid-template-columns: 1fr; } }
+.mh-donutbox { display: flex; flex-direction: column; align-items: center; gap: var(--cds-gap-sm); }
+.mh-donut { position: relative; width: 180px; min-height: 180px; }
+.mh-donut svg { display: block; }
+.mh-dlegend { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; font-size: var(--cds-font-size-caption); width: 100%; max-width: 200px; }
+.mh-dlegend li { display: flex; justify-content: space-between; gap: var(--cds-gap-sm); }
+.mh-dlegend li span:first-child::before { content: ""; display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 6px; vertical-align: -1px; background: var(--sw); }
+.mh-dlegend b { font-variant-numeric: tabular-nums; font-weight: var(--cds-font-weight-medium); }
+.mh-sentcols { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: var(--cds-gap-md); }
+.mh-sentcol { display: flex; flex-direction: column; gap: var(--cds-gap-xs); }
+.mh-sentcol h3 { padding-bottom: 4px; border-bottom: 2px solid var(--sw); }
+.mh-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--cds-gap-sm); }
+.mh-list li { display: grid; grid-template-columns: auto 1fr; gap: 2px var(--cds-gap-sm); align-items: baseline; font-size: var(--cds-font-size-body); line-height: 1.5; }
+.mh-list .mh-n { font-variant-numeric: tabular-nums; font-weight: var(--cds-font-weight-medium); min-width: 2.6em; }
+.mh-list .mh-ch { grid-column: 2; font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); }
+.mh-list a { color: inherit; }
+.mh-kw { display: flex; flex-wrap: wrap; gap: var(--cds-gap-xs) var(--cds-gap-md); align-items: baseline; min-height: 80px; padding: var(--cds-pad-md); background: var(--color-panel); border: 1px solid var(--color-border-line); border-radius: var(--cds-radius); }
+.mh-kw span { line-height: 1.3; }
+.mh-kw small { font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); margin-left: 2px; font-variant-numeric: tabular-nums; }
+.mh-mods { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: var(--cds-gap-md); }
+.mh-mod { background: var(--color-panel); border: 1px solid var(--color-border-line); border-radius: var(--cds-radius); padding: var(--cds-pad-lg); display: flex; flex-direction: column; gap: var(--cds-gap-sm); min-width: 0; }
+.mh-mod-h { display: flex; justify-content: space-between; align-items: baseline; gap: var(--cds-gap-sm); }
+.mh-mod-h b { font-weight: var(--cds-font-weight-medium); }
+.mh-mod-n { font-family: var(--font-anthropic-serif); font-size: var(--cds-font-size-heading); font-variant-numeric: tabular-nums; }
+.mh-mod-share { font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); font-variant-numeric: tabular-nums; }
+.mh-mod-bar { display: flex; height: 6px; border-radius: 3px; overflow: hidden; background: var(--cds-chart-grid); }
+.mh-mod ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; font-size: var(--cds-font-size-caption); line-height: 1.5; }
+.mh-mod li b { font-variant-numeric: tabular-nums; font-weight: var(--cds-font-weight-medium); margin-right: 4px; }
+.mh-top5 { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--cds-gap-sm); counter-reset: t5; }
+.mh-top5 li { display: grid; grid-template-columns: 1.8em 1fr auto; gap: var(--cds-gap-sm); align-items: baseline; padding-bottom: var(--cds-gap-sm); border-bottom: 1px solid var(--color-border-line); }
+.mh-top5 li::before { counter-increment: t5; content: counter(t5); font-family: var(--font-anthropic-serif); font-size: var(--cds-font-size-heading); color: var(--color-fg-muted); }
+.mh-top5 .mh-meta2 { font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.mh-top5 a { color: inherit; }
+.mh-tablewrap { overflow-x: auto; border: 1px solid var(--color-border-line); border-radius: var(--cds-radius); }
+.mh-table { width: 100%; border-collapse: collapse; font-size: var(--cds-font-size-body); }
+.mh-table th, .mh-table td { text-align: left; padding: var(--cds-pad-sm) var(--cds-pad-md); border-bottom: 1px solid var(--color-border-line); vertical-align: top; }
+.mh-table th { font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); font-weight: var(--cds-font-weight-medium); background: var(--color-panel); position: sticky; top: 0; }
+.mh-table td.mh-num, .mh-table th.mh-num { text-align: right; font-variant-numeric: tabular-nums; }
+.mh-pill { font-size: var(--cds-font-size-caption); white-space: nowrap; font-weight: var(--cds-font-weight-medium); }
+.mh-empty { color: var(--color-fg-muted); font-size: var(--cds-font-size-caption); padding: var(--cds-pad-sm) 0; }
+.mh-count { font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); font-variant-numeric: tabular-nums; }
+.mh-foot { border-top: 1px solid var(--color-border-line); padding-top: var(--cds-gap-md); display: flex; flex-direction: column; gap: var(--cds-gap-xs); }
+.mh-foot details summary { cursor: pointer; font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); }
+.mh-foot ul { margin: var(--cds-gap-xs) 0 0; padding-left: 1.2em; font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); line-height: 1.7; }
+
+.mh-head h1 { font-weight: 700; letter-spacing: -0.01em; }
+.mh-card-num { font-weight: 600; }
+.mh-mod-n { font-weight: 600; }
+.mh-top5 li::before { font-weight: 600; }
+.mh-tablewrap { max-height: 640px; }
+.mh-donut text { fill: var(--color-fg-muted); font-family: var(--font-anthropic-sans); }
+@media (max-width: 520px) { :root { --cds-font-size-title: 24px; } }
 </style>
 </head>
 <body>
 <div class="wrap">
-  <header>
-    <h1>MHO 커뮤니티 동향</h1>
-    <p class="lede">최근 취합일 <b id="l-date" class="skel">0000</b> 동향은 <b id="l-total" class="skel">000</b>건으로, 직전 14일 평균 <b id="l-base" class="skel">000</b>건 대비 <b id="l-change" class="skel">00%</b>입니다. 부정 비중은 <b id="l-neg" class="skel">00%</b>입니다.<span class="flag" id="l-flag"></span></p>
-    <div class="updated" id="updated"></div>
+<div class="mh">
+  <div id="mh-error" class="mh-err" hidden></div>
+  <header class="mh-head" id="overview">
+    <p class="mh-kicker">몬스터헌터 아웃랜더스 · 커뮤니티 동향</p>
+    <h1>MHO 커뮤니티 동향 주간 리포트</h1>
+    <div class="mh-meta">
+      <span>분석 채널 <b>아카라이브 · X · 디시 인사이드 · 디스코드 · 네이버 라운지</b></span>
+      <span id="mh-updated"></span>
+      <span class="mh-bar"><label for="mh-week">기간</label><select id="mh-week" class="dash-select" data-draw="weeksel" data-source="weeks" aria-label="주간 선택"></select></span>
+    </div>
+    <p class="mh-lede" data-read lang="ko"><b data-draw="l-period" data-source="wk" data-field="label" data-row="0" class="dash-skeleton">—</b><span data-draw="l-through" data-source="wk" data-field="through" data-row="0"></span> 동향은 총 <b data-draw="l-total" data-source="wk" data-field="total" data-row="0" class="dash-skeleton">—</b>건으로, 전주 대비 <b data-draw="l-change" data-source="wk" data-field="change_pct" data-row="0" class="dash-skeleton">—</b>입니다. 긍정 <b data-draw="l-pos" data-source="wk" data-field="pos_share" data-row="0" class="dash-skeleton">—</b> · 중립 <b data-draw="l-neu" data-source="wk" data-field="neu_share" data-row="0" class="dash-skeleton">—</b> · 부정 <b data-draw="l-neg" data-source="wk" data-field="neg_share" data-row="0" class="dash-skeleton">—</b>이며, 가장 많이 언급된 주제는 <b data-draw="l-mod" data-source="wk_modules" data-field="module" data-row="0" class="dash-skeleton">—</b>(<b data-draw="l-mod-n" data-source="wk_modules" data-field="n" data-row="0" class="dash-skeleton">—</b>건)입니다.</p>
   </header>
 
-  <div id="error" class="err" hidden></div>
-
-  <section class="cards" aria-label="최근 취합일 요약">
-    <div class="card"><span class="label">최근 취합일 동향 건수</span><span class="num" id="k-total">—</span><span class="sub" id="k-total-sub">—</span></div>
-    <div class="card"><span class="label">부정 비중</span><span class="num" id="k-neg">—</span><span class="sub">부정 <span id="k-neg-n">—</span>건 · 평소 <span id="k-neg-base">—</span></span></div>
-    <div class="card"><span class="label">이상치 발생일 (최근 14일)</span><span class="num" id="k-flags">—</span><span class="sub" id="k-flags-sub">—</span></div>
-    <div class="card"><span class="label">최근 취합일 검수 상태</span><span class="num" id="k-review">—</span><span class="sub">담당자가 검수를 마치면 '확정'</span></div>
-  </section>
-
-  <section class="sec">
-    <h2>일별 동향 건수와 이상치</h2>
-    <p class="note">막대는 분류별 건수, 점선은 직전 14일 평균입니다. 평균의 1.6배 이상이면 급증, 0.4배 이하면 급감으로 표시합니다. 막대를 누르면 아래 상세가 그날로 바뀝니다.</p>
-    <div class="legend" aria-hidden="true">
-      <span style="--sw: var(--ok)">긍정</span><span style="--sw: var(--bad)">부정</span><span style="--sw: var(--neutral)">중립</span><span style="--sw: var(--warn)">확인 필요</span>
+  <section class="mh-cards" id="kpis" aria-label="선택한 주간 요약">
+    <div class="mh-card" id="card-total">
+      <span class="mh-card-label">동향 건수</span>
+      <span class="mh-card-num" data-draw="k-total" data-source="wk" data-field="total" data-row="0">—</span>
+      <span class="mh-card-sub" data-draw="k-total-sub" data-source="wk" data-field="change_pct" data-row="0">—</span>
     </div>
-    <div class="panel"><div class="chart" id="trend"></div></div>
-  </section>
-
-  <section class="sec">
-    <div class="bar">
-      <h2>선택한 날짜</h2>
-      <select id="datesel" aria-label="날짜 선택"></select>
+    <div class="mh-card" id="card-pos">
+      <span class="mh-card-label">긍정 비율</span>
+      <span class="mh-card-num mh-good" data-draw="k-pos" data-source="wk" data-field="pos_share" data-row="0">—</span>
+      <span class="mh-card-sub"><span data-draw="k-pos-n" data-source="wk" data-field="positive" data-row="0">—</span>건</span>
     </div>
-    <div class="grid2">
-      <div class="panel sec"><h2>채널별 건수</h2><div class="chart short" id="channels"></div></div>
-      <div class="panel sec"><h2>주요 동향</h2><ul class="issues" id="issues"></ul></div>
+    <div class="mh-card" id="card-neu">
+      <span class="mh-card-label">중립 비율</span>
+      <span class="mh-card-num" data-draw="k-neu" data-source="wk" data-field="neu_share" data-row="0">—</span>
+      <span class="mh-card-sub" data-draw="k-neu-n" data-source="wk" data-field="neutral_ex" data-row="0">—</span>
+    </div>
+    <div class="mh-card" id="card-neg">
+      <span class="mh-card-label">부정 비율</span>
+      <span class="mh-card-num mh-bad" data-draw="k-neg" data-source="wk" data-field="neg_share" data-row="0">—</span>
+      <span class="mh-card-sub" data-draw="k-neg-sub" data-source="wk" data-field="neg_share_change" data-row="0">—</span>
     </div>
   </section>
 
-  <section class="sec">
-    <details class="more" open>
-      <summary><span class="o">동향 상세 보기 ▾</span><span class="c">동향 상세 접기 ▴</span></summary>
-      <div class="more-body">
-        <div class="bar">
-          <select id="f-ch" aria-label="채널">
-            <option value="">전체 채널</option><option>아카라이브</option><option>X</option><option>디시 인사이드</option><option>디스코드</option><option>네이버 라운지</option>
-          </select>
-          <select id="f-sent" aria-label="분류">
-            <option value="">전체 분류</option><option>긍정</option><option>부정</option><option>중립</option><option>확인 필요</option>
-          </select>
-          <span class="count" id="detail-count"></span>
-        </div>
-        <div class="tablewrap">
-          <table>
-            <thead><tr><th>채널</th><th>분류</th><th>내용</th><th class="num">개수</th><th>원문</th></tr></thead>
-            <tbody id="detail"></tbody>
-          </table>
-        </div>
+  <section class="mh-sec" id="summary">
+    <div class="mh-sec-h"><span class="mh-no">01</span><h2>요약 개요</h2></div>
+    <p class="mh-note">감정별로 건수가 많은 동향 3개입니다. 같은 문구의 동향은 날짜·채널을 합쳐 셉니다. '게임 정보 공유 및 단순 게시글'은 제외했습니다.</p>
+    <div class="mh-overview">
+      <div class="mh-donutbox">
+        <div class="mh-donut" data-draw="donut" data-source="wk"></div>
+        <ul class="mh-dlegend">
+          <li><span style="--sw: var(--color-ok)">긍정</span><b data-draw="d-pos" data-source="wk" data-field="positive" data-row="0">—</b></li>
+          <li><span style="--sw: var(--cds-chart-muted)">중립</span><b data-draw="d-neu" data-source="wk" data-field="neutral_ex" data-row="0">—</b></li>
+          <li><span style="--sw: var(--color-bad)">부정</span><b data-draw="d-neg" data-source="wk" data-field="negative" data-row="0">—</b></li>
+        </ul>
       </div>
-    </details>
+      <div class="mh-sentcols">
+        <div class="mh-sentcol" id="top-pos"><h3 style="--sw: var(--color-ok)">긍정</h3><ul class="mh-list" data-draw="top-pos" data-source="wk_agg"></ul></div>
+        <div class="mh-sentcol" id="top-neu"><h3 style="--sw: var(--cds-chart-muted)">중립</h3><ul class="mh-list" data-draw="top-neu" data-source="wk_agg"></ul></div>
+        <div class="mh-sentcol" id="top-neg"><h3 style="--sw: var(--color-bad)">부정</h3><ul class="mh-list" data-draw="top-neg" data-source="wk_agg"></ul></div>
+      </div>
+    </div>
   </section>
 
-  <footer>커뮤니티(디시인사이드·아카라이브·X·디스코드·네이버 라운지) 게시글을 담당자가 검수해 정리한 동향입니다. 데이터는 1시간마다 갱신됩니다.</footer>
-</div>
+  <section class="mh-sec" id="keywords">
+    <div class="mh-sec-h"><span class="mh-no">02</span><h2>인기 키워드</h2></div>
+    <p class="mh-note">동향 문구에 나온 단어를 건수만큼 가중해 센 값입니다. 글자 크기가 클수록 많이 언급됐습니다. 형태소 분석 없이 계산한 참고값입니다.</p>
+    <div class="mh-kw" data-draw="kw" data-source="wk_keywords">—</div>
+  </section>
 
+  <section class="mh-sec" id="trend">
+    <div class="mh-sec-h"><span class="mh-no">03</span><h2>일별 동향 추이</h2></div>
+    <p class="mh-note">막대는 분류별 건수, 점선은 직전 14일 평균입니다. 평균의 1.6배 이상이면 급증, 0.4배 이하면 급감으로 표시합니다.</p>
+    <div class="mh-legend" aria-hidden="true">
+      <span style="--sw: var(--color-ok)">긍정</span><span style="--sw: var(--color-bad)">부정</span><span style="--sw: var(--cds-chart-muted)">중립</span><span style="--sw: var(--color-warn)">확인 필요</span>
+    </div>
+    <div class="mh-chart" data-draw="trend" data-source="daily"></div>
+  </section>
+
+  <section class="mh-sec" id="modules">
+    <div class="mh-sec-h"><span class="mh-no">04</span><h2>주제별 피드백</h2></div>
+    <p class="mh-note">동향 문구의 키워드로 주제를 자동 분류했습니다. 한 동향은 한 주제에만 들어갑니다. 막대는 긍정·중립·부정 구성이고, 아래는 주제 안에서 건수가 많은 동향입니다.</p>
+    <div class="mh-mods" data-draw="mods" data-source="wk_modules"></div>
+  </section>
+
+  <section class="mh-sec" id="top5">
+    <div class="mh-sec-h"><span class="mh-no">05</span><h2>건수 상위 동향 Top 5</h2></div>
+    <p class="mh-note">분류와 관계없이 이번 기간에 가장 많은 글이 묶인 동향입니다. 단순 게시글은 제외했습니다.</p>
+    <ol class="mh-top5" data-draw="top5" data-source="wk_agg"></ol>
+  </section>
+
+  <section class="mh-sec" id="channels">
+    <div class="mh-sec-h"><span class="mh-no">06</span><h2>채널별 동향</h2></div>
+    <div class="mh-chart mh-short" data-draw="channels" data-source="wk_channels"></div>
+  </section>
+
+  <section class="mh-sec" id="detail">
+    <div class="mh-sec-h"><span class="mh-no">07</span><h2>동향 상세</h2></div>
+    <div class="mh-bar">
+      <select id="mh-day" class="dash-select" data-draw="daysel" data-source="wk" aria-label="날짜"></select>
+      <select id="mh-ch" class="dash-select" aria-label="채널">
+        <option value="">전체 채널</option>
+        <option>아카라이브</option><option>X</option><option>디시 인사이드</option><option>디스코드</option><option>네이버 라운지</option>
+      </select>
+      <select id="mh-sent" class="dash-select" aria-label="분류">
+        <option value="">전체 분류</option>
+        <option>긍정</option><option>부정</option><option>중립</option><option>확인 필요</option>
+      </select>
+      <span class="mh-count" data-draw="detail-count" data-source="items"></span>
+    </div>
+    <div class="mh-tablewrap">
+      <table class="mh-table" data-source="items" data-row-key="id">
+        <thead><tr><th data-field="date">날짜</th><th data-field="channel">채널</th><th data-field="sentiment">분류</th><th data-field="content">내용</th><th class="mh-num" data-field="post_count">개수</th><th data-field="link">원문</th></tr></thead>
+        <tbody data-draw="detail"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <footer class="mh-foot" id="sources-note">
+    <p class="mh-note">데이터 출처: 운영팀이 커뮤니티 원문을 확인해 구글 시트에 취합·검수한 동향입니다. 시트 내용이 1시간마다 반영됩니다.</p>
+    <details>
+      <summary>집계 기준 보기</summary>
+      <ul>
+        <li>건수는 동향 행에 묶인 게시글 수의 합입니다. 긍정·중립·부정 비율과 도넛 차트는 '게임 정보 공유 및 단순 게시글'을 뺀 합계 기준이며, 확인 필요 글은 따로 셉니다. 동향 건수와 전주 대비는 단순 게시글을 포함합니다.</li>
+        <li>공식 계정·운영자·언론 글, 다른 몬스터헌터 시리즈와 다른 게임 글은 집계하지 않습니다.</li>
+        <li>단순 문의·공략·인증·모집·잡담은 '게임 정보 공유 및 단순 게시글'로 묶으며, 요약 개요·주제별 피드백·Top 5·키워드에서는 제외합니다.</li>
+        <li>주제 분류와 인기 키워드는 동향 문구에 규칙을 적용해 자동 계산한 참고값입니다.</li>
+        <li>주간은 월요일부터 일요일까지(KST)입니다. 처음 열면 가장 최근에 끝난 주를 보여주며, 진행 중인 주는 기간에서 골라 마지막 집계일까지 볼 수 있습니다.</li>
+      </ul>
+    </details>
+  </footer>
+</div>
+</div>
 <script>
+
+/* ── 데이터 불러오기 (Supabase 공개 읽기 키: 읽기만 가능) ── */
 const API = 'https://rgxhyhuvlljmknaseqbw.supabase.co/rest/v1';
-const KEY = 'sb_publishable_FXaA1vcQujb69piHpQvbmQ_y1bclQQ3';   // 공개용 읽기 키 (쓰기 불가)
+const KEY = 'sb_publishable_FXaA1vcQujb69piHpQvbmQ_y1bclQQ3';
 const GAME = 'mho';
 
-const S = { daily: [], days: [], items: {}, date: null, ch: '', sent: '' };
-const $ = (id) => document.getElementById(id);
-const fmtInt = d3.format(',');
-const fmtPct = d3.format('.0%');
-const signed = (v) => (v > 0 ? '+' : v < 0 ? '−' : '±') + fmtPct(Math.abs(v));
-const parse = d3.utcParse('%Y-%m-%d');
-const day = (s) => { const d = parse(s); return d ? `${d.getUTCMonth() + 1}/${d.getUTCDate()} (${'일월화수목금토'[d.getUTCDay()]})` : s; };
-const short = (s) => { const d = parse(s); return d ? `${d.getUTCMonth() + 1}/${d.getUTCDate()}` : s; };
-const css = (v) => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
-const SENT = { '긍정': '--ok', '부정': '--bad', '중립': '--muted', '확인 필요': '--warn' };
-const safeUrl = (u) => (/^https?:\/\//.test(u || '') ? u : '');
+const dash = (() => {
+  const calcs = [], draws = {}, data = {};
+  const hashWeek = () => { const m = location.hash.match(/week=(\d{4}-\d{2}-\d{2})/); return m ? m[1] : undefined; };
+  let params = {week: hashWeek()};
+  const run = (name) => document.querySelectorAll(`[data-draw="${name}"]`).forEach((el) => {
+    try { draws[name](el); } catch (e) { console.error(name, e); }
+  });
+  const api = {
+    loader() {},
+    calc(id, o) { calcs.push([id, o]); },
+    draw(name, fn) { if (fn) draws[name] = fn; else if (draws[name]) run(name); },
+    data(id) { return data[id] || {status: 'loading'}; },
+    params() { return params; },
+    setParams(p) {
+      params = {...params, ...p};
+      history.replaceState(null, '', params.week ? '#week=' + params.week : location.pathname);
+      api._compute(); api._render();
+    },
+    colors: ['var(--accent)'],
+    _set(id, v) { data[id] = v; },
+    _compute() {
+      calcs.forEach(([id, o]) => {
+        const ins = o.inputs.map((k) => api.data(k));
+        if (ins.some((c) => c.status === 'error')) { data[id] = {status: 'error'}; return; }
+        if (ins.some((c) => c.status !== 'ok')) { data[id] = {status: 'loading'}; return; }
+        try { data[id] = {status: 'ok', data: o.fn(...ins.map((c) => c.data))}; }
+        catch (e) { console.error(id, e); data[id] = {status: 'error'}; }
+      });
+    },
+    _render() { Object.keys(draws).forEach(run); },
+  };
+  return api;
+})();
 
-async function get(path) {
-  const r = await fetch(API + path, { headers: { apikey: KEY } });
+async function mhGet(path) {
+  const r = await fetch(API + path, {headers: {apikey: KEY}});
   if (!r.ok) throw new Error(`데이터를 불러오지 못했습니다 (${r.status})`);
   return r.json();
 }
-const num = (v) => (v === null || v === undefined || v === '' ? null : Number(v));
-
-async function load() {
-  try {
-    const [daily, days] = await Promise.all([
-      get(`/daily_anomaly?game_id=eq.${GAME}&select=date,channel,total,positive,negative,neutral,pending,baseline,ratio,neg_share_base,flag&order=date,channel`),
-      get(`/trend_days?game_id=eq.${GAME}&select=date,reviewed,synced_at&order=date`),
-    ]);
-    S.daily = daily.map((r) => ({ ...r, total: num(r.total) || 0, positive: num(r.positive) || 0, negative: num(r.negative) || 0,
-      neutral: num(r.neutral) || 0, pending: num(r.pending) || 0, baseline: num(r.baseline), ratio: num(r.ratio), neg_share_base: num(r.neg_share_base) }));
-    S.days = days;
-    const dates = [...new Set(S.daily.map((r) => r.date))].sort();
-    S.date = dates[dates.length - 1] || null;
-    const lastSync = d3.max(days, (d) => d.synced_at);
-    if (lastSync) $('updated').textContent = '마지막 갱신 ' + new Date(lastSync).toLocaleString('ko-KR', { timeZone: 'Asia/Seoul', month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' });
-    drawLatest(); drawTrend(); drawDateSel(); await drawDay();
-  } catch (e) {
-    $('error').hidden = false; $('error').textContent = e.message;
-    document.querySelectorAll('.skel').forEach((el) => { el.classList.remove('skel'); el.textContent = '—'; });
+async function mhGetAll(path, page = 1000) {
+  const out = [];
+  for (let off = 0; off < 50000; off += page) {
+    const rows = await mhGet(`${path}&limit=${page}&offset=${off}`);
+    out.push(...rows);
+    if (rows.length < page) break;
   }
+  return out;
+}
+const mhNum = (v) => (v === null || v === undefined || v === '' ? null : Number(v));
+const mhIso = (d) => d.toISOString().slice(0, 10);
+
+async function mhLoad() {
+  const since = new Date(Date.now() + 9 * 3600e3); since.setUTCDate(since.getUTCDate() - 56);
+  try {
+    const [daily, items, days] = await Promise.all([
+      mhGetAll(`/daily_anomaly?game_id=eq.${GAME}&select=date,channel,total,positive,negative,neutral,pending,baseline,ratio,neg_share_base,flag&order=date,channel`),
+      mhGetAll(`/trend_items?game_id=eq.${GAME}&date=gte.${mhIso(since)}&select=id,date,channel,sentiment,content,post_count,link&order=date.desc,id`),
+      mhGet(`/trend_days?game_id=eq.${GAME}&select=synced_at&order=synced_at.desc.nullslast&limit=1`).catch(() => []),
+    ]);
+    dash._set('daily', {status: 'ok', data: daily.map((r) => ({
+      date: r.date, channel: r.channel, total: mhNum(r.total) || 0, positive: mhNum(r.positive) || 0, negative: mhNum(r.negative) || 0,
+      neutral: mhNum(r.neutral) || 0, pending: mhNum(r.pending) || 0, baseline: mhNum(r.baseline), ratio: mhNum(r.ratio),
+      neg_share_base: mhNum(r.neg_share_base), flag: r.flag || null,
+    }))});
+    dash._set('items', {status: 'ok', data: items.map((r) => ({
+      id: String(r.id), date: r.date, channel: r.channel, sentiment: r.sentiment, content: r.content || '',
+      post_count: Number(r.post_count) || 0, link: r.link || '',
+    }))});
+    const sync = days[0] && days[0].synced_at;
+    if (sync) document.getElementById('mh-updated').textContent = '마지막 갱신 ' + new Date(sync).toLocaleString('ko-KR', {timeZone: 'Asia/Seoul', month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit'});
+  } catch (e) {
+    dash._set('daily', {status: 'error'}); dash._set('items', {status: 'error'});
+    const box = document.getElementById('mh-error'); box.hidden = false; box.textContent = e.message;
+  }
+  dash._compute(); dash._render();
 }
 
-function drawLatest() {
-  const all = S.daily.filter((r) => r.channel === '전체');
-  document.querySelectorAll('.skel').forEach((el) => el.classList.remove('skel'));
-  if (!all.length) return;
-  const last = all[all.length - 1];
-  const flagged = all.slice(-14).filter((r) => r.flag);
-  const rev = S.days.find((d) => d.date === last.date);
-  const change = last.baseline ? last.total / last.baseline - 1 : null;
-  const neg = last.total ? last.negative / last.total : null;
-  $('l-date').textContent = day(last.date);
-  $('l-total').textContent = fmtInt(last.total);
-  $('l-base').textContent = last.baseline === null ? '—' : fmtInt(Math.round(last.baseline));
-  $('l-change').textContent = change === null ? '비교 불가' : signed(change);
-  $('l-neg').textContent = neg === null ? '—' : fmtPct(neg);
-  $('l-flag').textContent = last.flag || '';
-  $('k-total').textContent = fmtInt(last.total);
-  $('k-total-sub').textContent = change === null ? '비교할 이전 데이터 없음' : `직전 14일 평균 대비 ${signed(change)}`;
-  $('k-total-sub').className = 'sub' + (last.flag === '급증' || last.flag === '급감' ? ' badc' : '');
-  $('k-neg').textContent = neg === null ? '—' : fmtPct(neg);
-  $('k-neg').className = 'num' + (last.flag === '부정 비율 상승' ? ' badc' : '');
-  $('k-neg-n').textContent = fmtInt(last.negative);
-  $('k-neg-base').textContent = last.neg_share_base === null ? '—' : fmtPct(last.neg_share_base);
-  $('k-flags').textContent = flagged.length + '일';
-  $('k-flags').className = 'num' + (flagged.length ? ' warnc' : '');
-  const lf = flagged[flagged.length - 1];
-  $('k-flags-sub').textContent = lf ? `마지막: ${short(lf.date)} ${lf.flag}` : '이상치 없음';
-  $('k-review').textContent = rev && rev.reviewed ? '확정' : '잠정';
-  $('k-review').className = 'num ' + (rev && rev.reviewed ? 'good' : 'warnc');
-}
+dash.calc('weeks', {
+  title: '주간 목록',
+  description: '동향 항목의 날짜를 월요일 시작 주로 묶었습니다. 첫 행이 가장 최근 주입니다.',
+  inputs: ['items'],
+  fn: (items) => {
+    const shift = (s, n) => { const d = new Date(s + 'T00:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
+    const monday = (s) => shift(s, -((new Date(s + 'T00:00:00Z').getUTCDay() + 6) % 7));
+    const day = (s) => { const d = new Date(s + 'T00:00:00Z'); return `${d.getUTCMonth() + 1}/${d.getUTCDate()}(${'일월화수목금토'[d.getUTCDay()]})`; };
+    const latest = items.reduce((m, r) => (r.date > m ? r.date : m), '');
+    const weeks = [...new Set(items.map((r) => monday(r.date)))].sort().reverse();
+    return weeks.map((w) => {
+      const end = shift(w, 6);
+      return {week: w, start: w, end, last: end > latest ? latest : end, partial: end > latest, label: `${day(w)} ~ ${day(end)}`};
+    });
+  },
+});
 
-function drawTrend() {
-  const el = $('trend');
-  const rows = S.daily.filter((r) => r.channel === '전체');
+dash.calc('wk', {
+  title: '선택한 주간 요약',
+  description: '선택한 주(월~일)의 분류별 건수와 비율, 전주 대비 변화입니다. 비율은 단순 게시글을 뺀 긍정·중립·부정 합계 기준입니다.',
+  inputs: ['items', 'weeks'],
+  fn: (items, weeks) => {
+    if (!weeks.length) return [];
+    const sel = weeks.find((w) => w.week === dash.params().week) || weeks.find((w) => !w.partial) || weeks[0];
+    const shift = (s, n) => { const d = new Date(s + 'T00:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
+    const day = (s) => { const d = new Date(s + 'T00:00:00Z'); return `${d.getUTCMonth() + 1}/${d.getUTCDate()}(${'일월화수목금토'[d.getUTCDay()]})`; };
+    const pStart = shift(sel.start, -7), pEnd = shift(sel.start, -1);
+    const cur = items.filter((r) => r.date >= sel.start && r.date <= sel.end);
+    const prev = items.filter((r) => r.date >= pStart && r.date <= pEnd);
+    const sum = (rows, s) => rows.filter((r) => r.sentiment === s).reduce((a, r) => a + r.post_count, 0);
+    const pos = sum(cur, '긍정'), neu = sum(cur, '중립'), neg = sum(cur, '부정'), pend = sum(cur, '확인 필요');
+    const total = pos + neu + neg;
+    const pTotal = sum(prev, '긍정') + sum(prev, '중립') + sum(prev, '부정');
+    const pNeg = sum(prev, '부정');
+    const simpleOf = (rows) => rows.filter((r) => r.sentiment === '중립' && /^게임 정보 공유 및 단순 게시글/.test(r.content)).reduce((a, r) => a + r.post_count, 0);
+    const simple = simpleOf(cur), neuEx = neu - simple, base = total - simple, pBase = pTotal - simpleOf(prev);
+    return [{
+      week: sel.week, start: sel.start, end: sel.end, last: sel.last, label: sel.label,
+      through: sel.partial ? ` (${day(sel.last)}까지 집계)` : '',
+      total, positive: pos, neutral: neu, negative: neg, pending: pend, simple, neutral_ex: neuEx, base,
+      pos_share: base ? pos / base : null, neu_share: base ? neuEx / base : null, neg_share: base ? neg / base : null,
+      prev_total: prev.length ? pTotal : null,
+      change_pct: prev.length && pTotal ? total / pTotal - 1 : null,
+      neg_share_change: base && pBase ? neg / base - pNeg / pBase : null,
+      data_days: new Set(cur.map((r) => r.date)).size,
+    }];
+  },
+});
+
+dash.calc('wk_agg', {
+  title: '선택한 주간 동향 (같은 문구 합산)',
+  description: '선택한 주의 동향 중 단순 게시글을 뺀 행을 분류·문구가 같은 것끼리 합친 목록입니다. 건수가 많은 순서입니다.',
+  inputs: ['items', 'weeks'],
+  fn: (items, weeks) => {
+    if (!weeks.length) return [];
+    const sel = weeks.find((w) => w.week === dash.params().week) || weeks.find((w) => !w.partial) || weeks[0];
+    const groups = new Map();
+    items.filter((r) => r.date >= sel.start && r.date <= sel.end && r.sentiment !== '확인 필요' && !/^게임 정보 공유 및 단순 게시글/.test(r.content)).forEach((r) => {
+      const key = r.sentiment + '|' + r.content;
+      const g = groups.get(key) || {key, sentiment: r.sentiment, content: r.content, n: 0, channels: new Set(), link: '', best: -1};
+      g.n += r.post_count;
+      g.channels.add(r.channel);
+      if (r.post_count > g.best) { g.best = r.post_count; g.link = r.link; }
+      groups.set(key, g);
+    });
+    const rows = [...groups.values()].sort((a, b) => b.n - a.n || (a.content < b.content ? -1 : 1));
+    const rankIn = {};
+    return rows.map((g, i) => {
+      rankIn[g.sentiment] = (rankIn[g.sentiment] || 0) + 1;
+      return {key: g.key, sentiment: g.sentiment, content: g.content, n: g.n, channels: [...g.channels].join(' · '), link: g.link, rank: i + 1, srank: rankIn[g.sentiment]};
+    });
+  },
+});
+
+dash.calc('wk_modules', {
+  title: '주제별 피드백',
+  description: '선택한 주의 동향(단순 게시글 제외)을 문구 키워드로 주제에 나눈 값입니다. 위 규칙부터 차례로 맞춰 처음 맞는 주제 하나에만 넣습니다. 기타는 항상 마지막입니다.',
+  inputs: ['wk_agg'],
+  fn: (agg) => {
+    const rules = [
+      ['네르기간테', /네르기간테|넬기/],
+      ['현상금 챌린지', /현상금/],
+      ['버그·오류 제보', /버그|오류|현상 제보|현상 문의|현상에 대한|튕|접속|실패 처리|설명과 다르/],
+      ['뽑기·과금', /픽업|뽑기|가챠|과금|패키지|셀렉트|결제|월정액|천장/],
+      ['긴급 의뢰·반복 과제', /긴급 의뢰|반복 과제|숙제|업적|일일 과제|주간 과제/],
+      ['삽화·장비', /삽화|장비|금관|방어구|덧입기|의상/],
+      ['재화·성장', /제니|재화|휘광|잉크|각인|강화|육성|성장|사료|레벨업/],
+      ['시련·격투장 콘텐츠', /시련|격투장|격투대회|원정|엔드 콘텐츠|익스|토벌/],
+      ['융광·몬스터 패턴', /융광|몬스터|패턴|디아블로스|리오레|레이기에나|안쟈나프|쥬라토도스|비행/],
+      ['모험가 성능·밸런스', /모험가|스티리아|프레야|미도리|루카|케레스|로드|아케니아|엔쇼우|스탈린|폴리오|헤이즈|브릭스|주인공|대검|태도|해머|헤비보우건|차지액스|활|성능|딜러/],
+      ['편의성·개선 요청', /요청|편의|기능|팝업|일괄|개선/],
+    ];
+    const mods = new Map();
+    agg.forEach((r) => {
+      const hit = rules.find(([, re]) => re.test(r.content));
+      const name = hit ? hit[0] : '기타';
+      const m = mods.get(name) || {module: name, n: 0, items: 0, positive: 0, neutral: 0, negative: 0, list: []};
+      m.n += r.n; m.items += 1;
+      if (r.sentiment === '긍정') m.positive += r.n; else if (r.sentiment === '부정') m.negative += r.n; else m.neutral += r.n;
+      m.list.push(r);
+      mods.set(name, m);
+    });
+    return [...mods.values()]
+      .sort((a, b) => (a.module === '기타') - (b.module === '기타') || b.n - a.n)
+      .map((m) => {
+        const top = m.list.slice().sort((a, b) => b.n - a.n).slice(0, 3);
+        return {
+          module: m.module, n: m.n, items: m.items, positive: m.positive, neutral: m.neutral, negative: m.negative,
+          pos_share: m.n ? m.positive / m.n : 0, neg_share: m.n ? m.negative / m.n : 0,
+          top1: top[0] ? top[0].content : '', top1_n: top[0] ? top[0].n : null, top1_s: top[0] ? top[0].sentiment : '', link: top[0] ? top[0].link : '',
+          top2: top[1] ? top[1].content : '', top2_n: top[1] ? top[1].n : null, top2_s: top[1] ? top[1].sentiment : '',
+          top3: top[2] ? top[2].content : '', top3_n: top[2] ? top[2].n : null, top3_s: top[2] ? top[2].sentiment : '',
+        };
+      });
+  },
+});
+
+dash.calc('wk_keywords', {
+  title: '인기 키워드',
+  description: '선택한 주의 동향 문구(단순 게시글 제외)를 단어로 나눠 동향 건수만큼 가중해 센 상위 24개입니다. 조사와 서술어 어미를 단순 규칙으로 뺐습니다.',
+  inputs: ['wk_agg'],
+  fn: (agg) => {
+    const stop = new Set(['불만', '의견', '호평', '요청', '문의', '제보', '현상', '대한', '관련', '등', '및', '것', '수', '때', '위해', '대해', '경우', '이후', '모든', '계속', '쉽게', '다른', '대로', '같은', '정도', '이상', '추가', '게임', '유저', '구조', '구조라', '사용', '부분', '여러', '다시', '이번', '현재', '전반', '전반에', '많이', '낮아', '높아', '많아', '위주', '것에']);
+    const verbEnd = /(다는|하는|되는|한다|된다|있는|없는|않는|하고|하여|해야|하기|되어|되지|하지|않고|인지|는지|라는|이라는|한|된|적인|으로써)$/;
+    const josa = /(에서는|에서|으로|에게|까지|부터|처럼|보다|에는|이|가|은|는|을|를|의|에|로|와|과|도|만)$/;
+    const count = new Map();
+    agg.forEach((r) => {
+      r.content.replace(/\([^)]*\)/g, ' ').split(/[^가-힣A-Za-z0-9]+/).forEach((t) => {
+        if (!t || verbEnd.test(t)) return;
+        const keep = /^(모험가|증가|평가|참가)/;
+        let w = t.length > 2 ? (keep.test(t) ? t.replace(/^(모험가|증가|평가|참가).*$/, '$1') : t.replace(josa, '')) : t;
+        if (w.length < 2 || stop.has(w) || /^[0-9]+$/.test(w)) return;
+        count.set(w, (count.get(w) || 0) + r.n);
+      });
+    });
+    return [...count.entries()].sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1)).slice(0, 24).map(([word, n]) => ({word, n}));
+  },
+});
+
+dash.calc('wk_channels', {
+  title: '채널별 동향',
+  description: '선택한 주의 채널별 분류 건수입니다.',
+  inputs: ['items', 'weeks'],
+  fn: (items, weeks) => {
+    if (!weeks.length) return [];
+    const sel = weeks.find((w) => w.week === dash.params().week) || weeks.find((w) => !w.partial) || weeks[0];
+    const order = ['아카라이브', 'X', '디시 인사이드', '디스코드', '네이버 라운지'];
+    const cur = items.filter((r) => r.date >= sel.start && r.date <= sel.end);
+    const names = [...new Set(cur.map((r) => r.channel))].sort((a, b) => (order.indexOf(a) + 99) % 99 - (order.indexOf(b) + 99) % 99);
+    return names.map((ch) => {
+      const rs = cur.filter((r) => r.channel === ch);
+      const s = (k) => rs.filter((r) => r.sentiment === k).reduce((a, r) => a + r.post_count, 0);
+      const row = {channel: ch, positive: s('긍정'), neutral: s('중립'), negative: s('부정'), pending: s('확인 필요')};
+      row.total = row.positive + row.neutral + row.negative;
+      return row;
+    });
+  },
+});
+
+window.mhState = window.mhState || {day: '', channel: '', sentiment: '', week: null};
+window.mhFmt = {
+  day: (s) => { const d = d3.utcParse('%Y-%m-%d')(s); return d ? `${d.getUTCMonth() + 1}/${d.getUTCDate()}(${'일월화수목금토'[d.getUTCDay()]})` : s; },
+  short: (s) => { const d = d3.utcParse('%Y-%m-%d')(s); return d ? `${d.getUTCMonth() + 1}/${d.getUTCDate()}` : s; },
+  int: d3.format(','),
+  pct: d3.format('.1%'),
+  signed: (v) => (v > 0 ? '+' : v < 0 ? '−' : '±') + d3.format('.0%')(Math.abs(v)),
+  pp: (v) => (v > 0 ? '+' : v < 0 ? '−' : '±') + d3.format('.1f')(Math.abs(v * 100)) + '%p',
+  sentColor: {'긍정': 'var(--color-ok)', '부정': 'var(--color-bad)', '중립': 'var(--color-fg-muted)', '확인 필요': 'var(--color-warn)'},
+  safeUrl: (u) => (/^https?:\/\//.test(u || '') ? u : ''),
+};
+const F = window.mhFmt;
+window.mhWk = () => { const c = dash.data('wk'); return c.status === 'ok' && c.data && c.data.length ? c.data[0] : null; };
+
+function mhOne(name, src, fn) {
+  dash.draw(name, (el) => {
+    const c = dash.data(src);
+    if (c.status !== 'ok' || !c.data || !c.data.length) {
+      el.textContent = '—';
+      if (c.status !== 'loading') el.classList.remove('dash-skeleton');
+      return;
+    }
+    el.classList.remove('dash-skeleton');
+    fn(el, c.data[0]);
+  });
+}
+const pctOr = (v) => (v === null || v === undefined ? '—' : F.pct(v));
+mhOne('l-period', 'wk', (el, r) => { el.textContent = r.label; });
+dash.draw('l-through', (el) => { const r = window.mhWk(); el.textContent = r ? r.through : ''; });
+mhOne('l-total', 'wk', (el, r) => { el.textContent = F.int(r.total); });
+mhOne('l-change', 'wk', (el, r) => { el.textContent = r.change_pct === null ? '비교 불가' : F.signed(r.change_pct); });
+mhOne('l-pos', 'wk', (el, r) => { el.textContent = pctOr(r.pos_share); });
+mhOne('l-neu', 'wk', (el, r) => { el.textContent = pctOr(r.neu_share); });
+mhOne('l-neg', 'wk', (el, r) => { el.textContent = pctOr(r.neg_share); });
+mhOne('l-mod', 'wk_modules', (el, r) => { el.textContent = `'${r.module}'`; });
+mhOne('l-mod-n', 'wk_modules', (el, r) => { el.textContent = F.int(r.n); });
+mhOne('k-total', 'wk', (el, r) => { el.textContent = F.int(r.total); });
+mhOne('k-total-sub', 'wk', (el, r) => { el.textContent = r.change_pct === null ? '전주 데이터 없음' : `전주 대비 ${F.signed(r.change_pct)} (전주 ${F.int(r.prev_total)}건)`; });
+mhOne('k-pos', 'wk', (el, r) => { el.textContent = pctOr(r.pos_share); });
+mhOne('k-pos-n', 'wk', (el, r) => { el.textContent = F.int(r.positive); });
+mhOne('k-neu', 'wk', (el, r) => { el.textContent = pctOr(r.neu_share); });
+mhOne('k-neu-n', 'wk', (el, r) => { el.textContent = `${F.int(r.neutral_ex)}건 · 단순 게시글 ${F.int(r.simple)}건 제외`; });
+mhOne('k-neg', 'wk', (el, r) => { el.textContent = pctOr(r.neg_share); });
+mhOne('k-neg-sub', 'wk', (el, r) => {
+  el.textContent = `${F.int(r.negative)}건` + (r.neg_share_change === null ? '' : ` · 전주 대비 ${F.pp(r.neg_share_change)}`);
+  el.className = 'mh-card-sub ' + (r.neg_share_change > 0.005 ? 'mh-bad' : r.neg_share_change < -0.005 ? 'mh-good' : '');
+});
+mhOne('d-pos', 'wk', (el, r) => { el.textContent = `${F.int(r.positive)} · ${pctOr(r.pos_share)}`; });
+mhOne('d-neu', 'wk', (el, r) => { el.textContent = `${F.int(r.neutral_ex)} · ${pctOr(r.neu_share)}`; });
+mhOne('d-neg', 'wk', (el, r) => { el.textContent = `${F.int(r.negative)} · ${pctOr(r.neg_share)}`; });
+
+const mhMsg = (tag, cls, text) => Object.assign(document.createElement(tag), {className: cls, textContent: text});
+
+// 주간 선택
+dash.draw('weeksel', (sel) => {
+  const w = dash.data('weeks');
+  const rows = w.status === 'ok' ? w.data : [];
+  sel.replaceChildren(...rows.map((r) => new Option(r.label + (r.partial ? ' (진행 중)' : ''), r.week)));
+  const cur = dash.params().week;
+  const def = rows.find((r) => !r.partial) || rows[0];
+  sel.value = rows.some((r) => r.week === cur) ? cur : (def ? def.week : '');
+  sel.onchange = () => { window.mhState.day = ''; dash.setParams({week: sel.value}); };
+});
+
+// 감정 도넛
+dash.draw('donut', (el) => {
+  const r = window.mhWk();
+  if (!r || !r.base) { el.replaceChildren(mhMsg('p', 'mh-empty', dash.data('wk').status === 'error' ? '불러오지 못했습니다.' : '—')); return; }
+  const S = 180, R = S / 2, data = [
+    {k: '긍정', v: r.positive, c: 'var(--color-ok)'}, {k: '중립', v: r.neutral_ex, c: 'var(--cds-chart-muted)'}, {k: '부정', v: r.negative, c: 'var(--color-bad)'},
+  ];
   el.replaceChildren();
-  if (!rows.length) { el.innerHTML = '<p class="empty">아직 데이터가 없습니다.</p>'; return; }
+  const svg = d3.select(el).append('svg').attr('width', S).attr('height', S).attr('role', 'img')
+    .attr('aria-label', `감정 비율 도넛 차트: 긍정 ${pctOr(r.pos_share)}, 중립 ${pctOr(r.neu_share)}, 부정 ${pctOr(r.neg_share)}`);
+  const g = svg.append('g').attr('transform', `translate(${R},${R})`);
+  const arcs = d3.pie().sort(null).value((d) => d.v)(data);
+  const tip = d3.select(el).append('div').attr('class', 'mh-tip').style('display', 'none');
+  g.selectAll('path').data(arcs).join('path').attr('d', d3.arc().innerRadius(R * 0.62).outerRadius(R - 2)).style('fill', (a) => a.data.c)
+    .style('stroke', 'var(--color-bg)').style('stroke-width', 2)
+    .on('pointerenter pointermove', (ev, a) => {
+      const [px, py] = d3.pointer(ev, el);
+      tip.style('display', null).text(`${a.data.k} ${F.int(a.data.v)}건 · ${F.pct(a.data.v / r.base)}`);
+      tip.style('left', Math.min(px + 8, S - tip.node().offsetWidth) + 'px').style('top', (py - 30) + 'px');
+    })
+    .on('pointerleave', () => tip.style('display', 'none'));
+  g.append('text').attr('text-anchor', 'middle').attr('dy', '-0.1em').style('font-size', 'var(--cds-font-size-heading)').style('fill', 'var(--color-fg)').text(F.int(r.base));
+  g.append('text').attr('text-anchor', 'middle').attr('dy', '1.4em').text('건');
+});
+
+// 감정별 주요 동향
+['긍정', '중립', '부정'].forEach((s, si) => {
+  dash.draw(['top-pos', 'top-neu', 'top-neg'][si], (ul) => {
+    const d = dash.data('wk_agg');
+    if (d.status !== 'ok') { ul.replaceChildren(mhMsg('li', 'mh-empty', d.status === 'error' ? '불러오지 못했습니다.' : '—')); return; }
+    const rows = d.data.filter((r) => r.sentiment === s && r.srank <= 3);
+    if (!rows.length) { ul.replaceChildren(mhMsg('li', 'mh-empty', '해당 동향이 없습니다.')); return; }
+    ul.replaceChildren(...rows.map((r) => {
+      const li = document.createElement('li');
+      const n = mhMsg('span', 'mh-n', F.int(r.n) + '건');
+      n.style.color = F.sentColor[s];
+      const url = F.safeUrl(r.link);
+      const body = document.createElement(url ? 'a' : 'span');
+      body.textContent = r.content;
+      if (url) { body.href = url; body.target = '_blank'; body.rel = 'noopener'; }
+      li.append(n, body, mhMsg('span', 'mh-ch', r.channels));
+      return li;
+    }));
+  });
+});
+
+// 인기 키워드
+dash.draw('kw', (el) => {
+  const d = dash.data('wk_keywords');
+  if (d.status !== 'ok') { el.textContent = d.status === 'error' ? '불러오지 못했습니다.' : '—'; return; }
+  if (!d.data.length) { el.textContent = '이 기간에는 키워드가 없습니다.'; return; }
+  const max = d3.max(d.data, (r) => r.n) || 1, min = d3.min(d.data, (r) => r.n) || 0;
+  const size = d3.scaleSqrt().domain([min, max]).range([0.85, 1.9]);
+  el.replaceChildren(...d.data.map((r, i) => {
+    const sp = document.createElement('span');
+    sp.style.fontSize = size(r.n).toFixed(2) + 'rem';
+    sp.style.fontWeight = i < 5 ? '600' : '400';
+    sp.style.color = i < 5 ? dash.colors[0] : 'var(--color-fg)';
+    sp.append(document.createTextNode(r.word), mhMsg('small', '', F.int(r.n)));
+    return sp;
+  }));
+});
+
+// 일별 추이
+dash.draw('trend', (el) => {
+  const d = dash.data('daily');
+  const w = window.mhWk();
+  if (d.status !== 'ok' || !w) { el.replaceChildren(mhMsg('p', 'mh-empty', d.status === 'error' ? '일별 데이터를 불러오지 못했습니다.' : '—')); return; }
+  const rows = d.data.filter((r) => r.channel === '전체' && r.date >= w.start && r.date <= w.end).sort((a, b) => (a.date < b.date ? -1 : 1));
+  if (!rows.length) { el.replaceChildren(mhMsg('p', 'mh-empty', '이 기간에는 데이터가 없습니다.')); return; }
   const keys = ['positive', 'negative', 'neutral', 'pending'];
-  const labels = { positive: '긍정', negative: '부정', neutral: '중립', pending: '확인 필요' };
-  const colors = { positive: css('--ok'), negative: css('--bad'), neutral: css('--neutral'), pending: css('--warn') };
-  const W = el.clientWidth || 600, H = 270, m = { t: 24, r: 8, b: 26, l: 46 };
-  const x = d3.scaleBand().domain(rows.map((r) => r.date)).range([m.l, W - m.r]).padding(0.22);
+  const labels = {positive: '긍정', negative: '부정', neutral: '중립', pending: '확인 필요'};
+  const colors = {positive: 'var(--color-ok)', negative: 'var(--color-bad)', neutral: 'var(--cds-chart-muted)', pending: 'var(--color-warn)'};
+  const W = el.clientWidth || 600, H = 250, m = {t: 36, r: 8, b: 26, l: 44};
+  const x = d3.scaleBand().domain(rows.map((r) => r.date)).range([m.l, W - m.r]).padding(0.28);
   const ymax = d3.max(rows, (r) => Math.max(r.total, r.baseline || 0)) || 1;
   const y = d3.scaleLinear().domain([0, ymax * 1.12]).nice().range([H - m.b, m.t]);
+  el.replaceChildren();
   const svg = d3.select(el).append('svg').attr('width', W).attr('height', H).attr('role', 'img')
-    .attr('aria-label', `일별 동향 건수 막대 차트, ${rows[0].date}부터 ${rows[rows.length - 1].date}까지`);
+    .attr('aria-label', `일별 동향 건수 막대 차트, ${w.label}`);
   svg.append('g').selectAll('line').data(y.ticks(4)).join('line')
-    .attr('x1', m.l).attr('x2', W - m.r).attr('y1', (v) => y(v)).attr('y2', (v) => y(v)).attr('stroke', css('--grid'));
+    .attr('x1', m.l).attr('x2', W - m.r).attr('y1', (v) => y(v)).attr('y2', (v) => y(v)).style('stroke', 'var(--cds-chart-grid)');
   svg.append('g').selectAll('text').data(y.ticks(4)).join('text')
-    .attr('x', m.l - 6).attr('y', (v) => y(v)).attr('dy', '0.32em').attr('text-anchor', 'end').text(fmtInt);
-  svg.append('g').selectAll('g').data(d3.stack().keys(keys)(rows)).join('g').attr('fill', (s) => colors[s.key])
+    .attr('x', m.l - 6).attr('y', (v) => y(v)).attr('dy', '0.32em').attr('text-anchor', 'end').text((v) => F.int(v));
+  svg.append('g').selectAll('g').data(d3.stack().keys(keys)(rows)).join('g').style('fill', (s) => colors[s.key])
     .selectAll('rect').data((s) => s).join('rect')
     .attr('x', (p) => x(p.data.date)).attr('width', x.bandwidth())
-    .attr('y', (p) => y(p[1])).attr('height', (p) => Math.max(0, y(p[0]) - y(p[1])))
-    .attr('opacity', (p) => (p.data.date === S.date ? 1 : 0.55));
-  svg.append('path').datum(rows.filter((r) => r.baseline !== null)).attr('fill', 'none').attr('stroke', css('--ref'))
-    .attr('stroke-width', 1.5).attr('stroke-dasharray', '4 3')
+    .attr('y', (p) => y(p[1])).attr('height', (p) => Math.max(0, y(p[0]) - y(p[1])));
+  const base = rows.filter((r) => r.baseline !== null);
+  svg.append('path').datum(base).attr('fill', 'none').style('stroke', 'var(--cds-chart-reference)').attr('stroke-width', 1.5).attr('stroke-dasharray', '4 3')
     .attr('d', d3.line().x((r) => x(r.date) + x.bandwidth() / 2).y((r) => y(r.baseline)));
-  svg.append('g').selectAll('text').data(rows.filter((r) => r.flag)).join('text')
-    .attr('x', (r) => x(r.date) + x.bandwidth() / 2).attr('y', (r) => y(r.total) - 7).attr('text-anchor', 'middle')
-    .style('fill', css('--bad')).style('font-weight', 700).text((r) => r.flag);
-  const every = Math.max(1, Math.ceil(rows.length / Math.max(1, Math.floor((W - m.l) / 46))));
-  svg.append('g').selectAll('text').data(rows.filter((r, i) => i % every === 0 || r.date === S.date)).join('text')
-    .attr('x', (r) => x(r.date) + x.bandwidth() / 2).attr('y', H - 7).attr('text-anchor', 'middle')
-    .style('font-weight', (r) => (r.date === S.date ? 700 : null)).text((r) => short(r.date));
-  const tip = d3.select(el).append('div').attr('class', 'tip').style('display', 'none');
+  svg.append('g').selectAll('text').data(rows).join('text')
+    .attr('x', (r) => x(r.date) + x.bandwidth() / 2).attr('y', (r) => y(r.total) - 6).attr('text-anchor', 'middle')
+    .style('fill', (r) => (r.flag ? 'var(--cds-chart-status-critical)' : 'var(--color-fg)')).style('font-weight', (r) => (r.flag ? '600' : null))
+    .text((r) => F.int(r.total));
+  if (x.step() >= 60) {
+    svg.append('g').selectAll('text').data(rows.filter((r) => r.flag)).join('text')
+      .attr('x', (r) => x(r.date) + x.bandwidth() / 2).attr('y', (r) => y(r.total) - 20).attr('text-anchor', 'middle')
+      .style('fill', 'var(--cds-chart-status-critical)').style('font-weight', '600').text((r) => r.flag);
+  }
+  svg.append('g').selectAll('text').data(rows).join('text')
+    .attr('x', (r) => x(r.date) + x.bandwidth() / 2).attr('y', H - 8).attr('text-anchor', 'middle').text((r) => (x.step() >= 66 ? F.day(r.date) : F.short(r.date)));
+  const tip = d3.select(el).append('div').attr('class', 'mh-tip').style('display', 'none');
   svg.append('g').selectAll('rect').data(rows).join('rect')
-    .attr('x', (r) => x(r.date) - (x.step() * x.paddingInner()) / 2).attr('width', x.step()).attr('y', m.t).attr('height', H - m.t - m.b)
-    .attr('fill', 'transparent').style('cursor', 'pointer')
+    .attr('x', (r) => x(r.date) - x.step() * x.paddingInner() / 2).attr('width', x.step()).attr('y', m.t).attr('height', H - m.t - m.b)
+    .attr('fill', 'transparent')
     .on('pointerenter pointermove', (ev, r) => {
       const [px] = d3.pointer(ev, el);
       tip.style('display', null).html('');
-      tip.append('b').text(day(r.date) + (r.flag ? ' · ' + r.flag : ''));
-      tip.append('div').text(`합계 ${fmtInt(r.total)}건` + (r.baseline !== null ? ` (평소 ${fmtInt(Math.round(r.baseline))}건)` : ''));
-      keys.forEach((k) => tip.append('div').text(`${labels[k]} ${fmtInt(r[k])}`));
+      tip.append('b').text(F.day(r.date) + (r.flag ? ' · ' + r.flag : ''));
+      tip.append('div').text(`합계 ${F.int(r.total)}건` + (r.baseline !== null ? ` (직전 14일 평균 ${F.int(Math.round(r.baseline))}건)` : ''));
+      keys.forEach((k) => tip.append('div').text(`${labels[k]} ${F.int(r[k])}`));
       const tw = tip.node().offsetWidth;
       tip.style('left', Math.min(Math.max(0, px - tw / 2), W - tw) + 'px').style('top', '0px');
     })
-    .on('pointerleave', () => tip.style('display', 'none'))
-    .on('click', (ev, r) => select(r.date));
-}
+    .on('pointerleave', () => tip.style('display', 'none'));
+});
 
-function drawDateSel() {
-  const sel = $('datesel');
-  const dates = [...new Set(S.daily.map((r) => r.date))].sort().reverse();
-  sel.replaceChildren(...dates.map((v) => new Option(day(v), v)));
-  if (S.date) sel.value = S.date;
-}
-
-async function select(date) {
-  S.date = date;
-  $('datesel').value = date;
-  drawTrend();
-  await drawDay();
-}
-
-async function drawDay() {
-  drawChannels();
-  if (!S.date) return;
-  if (!S.items[S.date]) {
-    $('issues').innerHTML = '<li class="empty">불러오는 중…</li>';
-    try {
-      S.items[S.date] = await get(`/trend_items?game_id=eq.${GAME}&date=eq.${S.date}&select=id,channel,sentiment,content,post_count,link&order=post_count.desc&limit=1000`);
-    } catch (e) {
-      $('issues').innerHTML = '<li class="empty">동향을 불러오지 못했습니다.</li>';
-      return;
+// 주제별 피드백
+dash.draw('mods', (el) => {
+  const d = dash.data('wk_modules');
+  if (d.status !== 'ok') { el.replaceChildren(mhMsg('p', 'mh-empty', d.status === 'error' ? '불러오지 못했습니다.' : '—')); return; }
+  if (!d.data.length) { el.replaceChildren(mhMsg('p', 'mh-empty', '이 기간에는 동향이 없습니다.')); return; }
+  el.replaceChildren(...d.data.map((m) => {
+    const card = document.createElement('div');
+    card.className = 'mh-mod';
+    const enc = encodeURIComponent(m.module);
+    const mark = (node, field) => { node.dataset.source = 'wk_modules'; node.dataset.field = field; node.dataset.where = 'module=' + enc; return node; };
+    const h = document.createElement('div');
+    h.className = 'mh-mod-h';
+    h.append(mhMsg('b', '', m.module), mark(mhMsg('span', 'mh-mod-n', F.int(m.n) + '건'), 'n'));
+    const share = document.createElement('div');
+    share.className = 'mh-mod-share';
+    share.append('긍정 ', mark(mhMsg('span', '', F.pct(m.pos_share)), 'pos_share'), ' · 부정 ', mark(mhMsg('span', '', F.pct(m.neg_share)), 'neg_share'), ` · 동향 ${F.int(m.items)}개`);
+    const bar = document.createElement('div');
+    bar.className = 'mh-mod-bar';
+    [['positive', 'var(--color-ok)'], ['neutral', 'var(--cds-chart-muted)'], ['negative', 'var(--color-bad)']].forEach(([k, c]) => {
+      const s = document.createElement('span');
+      s.style.width = (m.n ? (m[k] / m.n) * 100 : 0) + '%';
+      s.style.background = c;
+      bar.append(s);
+    });
+    const ul = document.createElement('ul');
+    [1, 2, 3].forEach((i) => {
+      if (!m['top' + i]) return;
+      const li = document.createElement('li');
+      const b = mark(mhMsg('b', '', F.int(m['top' + i + '_n'])), 'top' + i + '_n');
+      b.style.color = F.sentColor[m['top' + i + '_s']];
+      li.append(b, mark(mhMsg('span', '', m['top' + i]), 'top' + i));
+      ul.append(li);
+    });
+    card.append(h, share, bar, ul);
+    const url = F.safeUrl(m.link);
+    if (url) {
+      const a = mhMsg('a', 'mh-note', '대표 원문 보기 ↗');
+      a.href = url; a.target = '_blank'; a.rel = 'noopener';
+      card.append(a);
     }
-  }
-  drawIssues(); drawDetail();
-}
+    return card;
+  }));
+});
 
-function drawChannels() {
-  const el = $('channels');
-  el.replaceChildren();
-  const rows = S.daily.filter((r) => r.date === S.date && r.channel !== '전체').sort((a, b) => b.total - a.total);
-  if (!rows.length) { el.innerHTML = '<p class="empty">이 날짜에는 데이터가 없습니다.</p>'; return; }
-  const W = el.clientWidth || 360, rowH = 32, m = { t: 2, r: 96, b: 2, l: 0 };
-  const svg = d3.select(el).append('svg').attr('width', W).attr('role', 'img').attr('aria-label', `${S.date} 채널별 동향 건수`);
-  const lab = svg.append('g').selectAll('text').data(rows).join('text').text((r) => r.channel);
-  m.l = (d3.max(lab.nodes(), (n) => n.getComputedTextLength()) || 70) + 12;
-  svg.attr('height', m.t + m.b + rows.length * rowH);
-  const x = d3.scaleLinear().domain([0, d3.max(rows, (r) => r.total) || 1]).range([0, Math.max(10, W - m.l - m.r)]);
-  lab.attr('x', 0).attr('y', (r, i) => m.t + i * rowH + rowH / 2).attr('dy', '0.32em');
-  const g = svg.append('g').selectAll('g').data(rows).join('g').attr('transform', (r, i) => `translate(${m.l},${m.t + i * rowH + 7})`);
-  g.append('rect').attr('height', rowH - 14).attr('width', (r) => Math.max(2, x(r.total))).attr('fill', css('--accent')).attr('rx', 3);
-  g.append('rect').attr('height', rowH - 14).attr('width', (r) => x(r.negative)).attr('fill', css('--bad')).attr('rx', 3);
-  g.append('text').attr('x', (r) => Math.max(2, x(r.total)) + 6).attr('y', (rowH - 14) / 2).attr('dy', '0.32em')
-    .text((r) => fmtInt(r.total) + (r.negative ? ` (부정 ${fmtInt(r.negative)})` : ''));
-}
-
-function drawIssues() {
-  const ul = $('issues');
-  // '게임 정보 공유 및 단순 게시글'처럼 여러 글을 묶은 행은 빼고, 개수 많은 순으로 8개
-  const rows = (S.items[S.date] || []).filter((r) => !/^게임 정보 공유 및 단순 게시글/.test(r.content))
-    .sort((a, b) => b.post_count - a.post_count).slice(0, 8);
-  if (!rows.length) { ul.innerHTML = '<li class="empty">이 날짜에는 동향이 없습니다.</li>'; return; }
-  ul.replaceChildren(...rows.map((r) => {
+// Top 5
+dash.draw('top5', (ol) => {
+  const d = dash.data('wk_agg');
+  if (d.status !== 'ok') { ol.replaceChildren(mhMsg('li', 'mh-empty', d.status === 'error' ? '불러오지 못했습니다.' : '—')); return; }
+  const rows = d.data.filter((r) => r.rank <= 5);
+  if (!rows.length) { ol.replaceChildren(mhMsg('li', 'mh-empty', '이 기간에는 동향이 없습니다.')); return; }
+  ol.replaceChildren(...rows.map((r) => {
     const li = document.createElement('li');
-    const n = Object.assign(document.createElement('span'), { className: 'n', textContent: fmtInt(r.post_count) + '건' });
-    n.style.color = `var(${SENT[r.sentiment] || '--muted'})`;
-    const url = safeUrl(r.link);
+    const url = F.safeUrl(r.link);
     const body = document.createElement(url ? 'a' : 'span');
     body.textContent = r.content;
     if (url) { body.href = url; body.target = '_blank'; body.rel = 'noopener'; }
-    const ch = document.createElement('span'); ch.className = 'ch';
-    const pill = Object.assign(document.createElement('span'), { className: 'pill', textContent: r.sentiment });
-    pill.style.color = `var(${SENT[r.sentiment] || '--muted'})`;
-    ch.append(pill, document.createTextNode(r.channel));
-    li.append(n, body, ch);
+    const meta = document.createElement('span');
+    meta.className = 'mh-meta2';
+    const s = mhMsg('span', '', r.sentiment);
+    s.style.color = F.sentColor[r.sentiment];
+    meta.append(s, ` · ${r.channels} · `, mhMsg('b', '', F.int(r.n) + '건'));
+    li.append(body, meta);
     return li;
   }));
-}
+});
 
-function drawDetail() {
-  const order = { '긍정': 0, '부정': 1, '중립': 2, '확인 필요': 3 };
-  const rows = (S.items[S.date] || []).filter((r) => (!S.ch || r.channel === S.ch) && (!S.sent || r.sentiment === S.sent))
-    .sort((a, b) => (order[a.sentiment] - order[b.sentiment]) || (b.post_count - a.post_count));
-  $('detail-count').textContent = `${day(S.date)} · ${fmtInt(rows.length)}개 항목 · ${fmtInt(d3.sum(rows, (r) => r.post_count))}건`;
-  const tb = $('detail');
-  if (!rows.length) { tb.innerHTML = '<tr><td colspan="5" class="empty">조건에 맞는 동향이 없습니다.</td></tr>'; return; }
+// 채널별
+dash.draw('channels', (el) => {
+  const d = dash.data('wk_channels');
+  if (d.status !== 'ok') { el.replaceChildren(mhMsg('p', 'mh-empty', d.status === 'error' ? '채널 데이터를 불러오지 못했습니다.' : '—')); return; }
+  const rows = d.data;
+  if (!rows.length) { el.replaceChildren(mhMsg('p', 'mh-empty', '이 기간에는 데이터가 없습니다.')); return; }
+  el.replaceChildren();
+  const keys = [['positive', '긍정', 'var(--color-ok)'], ['neutral', '중립', 'var(--cds-chart-muted)'], ['negative', '부정', 'var(--color-bad)'], ['pending', '확인 필요', 'var(--color-warn)']];
+  const W = el.clientWidth || 360, rowH = 34, m = {t: 4, r: 150, b: 4, l: 0};
+  const svg = d3.select(el).append('svg').attr('width', W).attr('role', 'img').attr('aria-label', '채널별 동향 건수와 분류 구성 막대 차트');
+  const lab = svg.append('g').selectAll('text').data(rows).join('text').text((r) => r.channel);
+  m.l = (d3.max(lab.nodes(), (n) => n.getComputedTextLength()) || 70) + 10;
+  if (W < 420) m.r = 70;
+  svg.attr('height', m.t + m.b + rows.length * rowH);
+  const tot = (r) => r.total + r.pending;
+  const x = d3.scaleLinear().domain([0, d3.max(rows, tot) || 1]).range([0, Math.max(40, W - m.l - m.r)]);
+  lab.attr('x', 0).attr('y', (r, i) => m.t + i * rowH + rowH / 2).attr('dy', '0.32em');
+  const tip = d3.select(el).append('div').attr('class', 'mh-tip').style('display', 'none');
+  const g = svg.append('g').selectAll('g').data(rows).join('g').attr('transform', (r, i) => `translate(${m.l},${m.t + i * rowH + 7})`);
+  g.each(function (r) {
+    let acc = 0;
+    keys.forEach(([k, , c]) => {
+      d3.select(this).append('rect').attr('x', x(acc)).attr('width', x(r[k])).attr('height', rowH - 14).style('fill', c);
+      acc += r[k];
+    });
+  });
+  g.append('text').attr('x', (r) => x(tot(r)) + 6).attr('y', (rowH - 14) / 2).attr('dy', '0.32em')
+    .text((r) => `${F.int(r.total)}건` + (W >= 420 ? ` (긍 ${F.int(r.positive)} · 부 ${F.int(r.negative)})` : ''));
+  g.append('rect').attr('width', W - m.l).attr('height', rowH - 14).attr('fill', 'transparent')
+    .on('pointerenter pointermove', (ev, r) => {
+      const [px, py] = d3.pointer(ev, el);
+      tip.style('display', null).html('');
+      tip.append('b').text(r.channel);
+      keys.forEach(([k, l]) => tip.append('div').text(`${l} ${F.int(r[k])}`));
+      const tw = tip.node().offsetWidth;
+      tip.style('left', Math.min(Math.max(0, px - tw / 2), W - tw) + 'px').style('top', Math.max(0, py - 90) + 'px');
+    })
+    .on('pointerleave', () => tip.style('display', 'none'));
+});
+
+// 상세
+dash.draw('daysel', (sel) => {
+  const w = window.mhWk();
+  const opts = [new Option('주간 전체', '')];
+  if (w) {
+    for (let i = 0; i < 7; i++) {
+      const d = new Date(w.start + 'T00:00:00Z'); d.setUTCDate(d.getUTCDate() + i);
+      const s = d.toISOString().slice(0, 10);
+      if (s <= w.last) opts.push(new Option(F.day(s), s));
+    }
+  }
+  sel.replaceChildren(...opts);
+  sel.value = window.mhState.day || '';
+  sel.onchange = () => { window.mhState.day = sel.value; dash.draw('detail'); dash.draw('detail-count'); };
+});
+window.mhDetailRows = () => {
+  const d = dash.data('items');
+  const w = window.mhWk();
+  if (d.status !== 'ok' || !w) return null;
+  const st = window.mhState;
+  const order = {'긍정': 0, '부정': 1, '중립': 2, '확인 필요': 3};
+  return d.data.filter((r) => r.date >= w.start && r.date <= w.end && (!st.day || r.date === st.day) && (!st.channel || r.channel === st.channel) && (!st.sentiment || r.sentiment === st.sentiment))
+    .sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0) || (order[a.sentiment] - order[b.sentiment]) || (b.post_count - a.post_count));
+};
+dash.draw('detail', (tb) => {
+  const d = dash.data('items');
+  const rows = window.mhDetailRows();
+  const msg = (t) => { const tr = document.createElement('tr'); const td = mhMsg('td', 'mh-empty', t); td.colSpan = 6; tr.append(td); return tr; };
+  if (rows === null) { tb.replaceChildren(msg(d.status === 'error' ? '동향 데이터를 불러오지 못했습니다.' : '불러오는 중…')); return; }
+  if (!rows.length) { tb.replaceChildren(msg('조건에 맞는 동향이 없습니다.')); return; }
   tb.replaceChildren(...rows.map((r) => {
     const tr = document.createElement('tr');
-    const td = (t, cls) => Object.assign(document.createElement('td'), { textContent: t, className: cls || '' });
-    const se = document.createElement('td');
-    const pill = Object.assign(document.createElement('span'), { className: 'pill', textContent: r.sentiment });
-    pill.style.color = `var(${SENT[r.sentiment] || '--muted'})`;
-    se.append(pill);
+    tr.dataset.key = r.id;
+    const pill = mhMsg('span', 'mh-pill', r.sentiment);
+    pill.style.color = F.sentColor[r.sentiment];
+    const se = document.createElement('td'); se.append(pill);
     const lk = document.createElement('td');
-    const url = safeUrl(r.link);
-    if (url) lk.append(Object.assign(document.createElement('a'), { href: url, target: '_blank', rel: 'noopener', textContent: '열기' }));
-    tr.append(td(r.channel), se, td(r.content), td(fmtInt(r.post_count), 'num'), lk);
+    const url = F.safeUrl(r.link);
+    if (url) { const a = Object.assign(document.createElement('a'), {href: url, target: '_blank', rel: 'noopener', textContent: '열기'}); lk.append(a); }
+    else lk.textContent = r.link || '';
+    tr.append(mhMsg('td', '', F.short(r.date)), mhMsg('td', '', r.channel), se, mhMsg('td', '', r.content), mhMsg('td', 'mh-num', F.int(r.post_count)), lk);
     return tr;
   }));
-}
+});
+dash.draw('detail-count', (el) => {
+  const rows = window.mhDetailRows();
+  el.textContent = rows === null ? '' : `${F.int(rows.length)}개 항목 · ${F.int(d3.sum(rows, (r) => r.post_count))}건`;
+});
 
-$('datesel').addEventListener('change', (e) => select(e.target.value));
-$('f-ch').addEventListener('change', (e) => { S.ch = e.target.value; drawDetail(); });
-$('f-sent').addEventListener('change', (e) => { S.sent = e.target.value; drawDetail(); });
-let rt;
-window.addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => { drawTrend(); drawChannels(); }, 150); });
-load();
+document.querySelectorAll('#mh-ch').forEach((s) => s.addEventListener('change', () => { window.mhState.channel = s.value; dash.draw('detail'); dash.draw('detail-count'); }));
+document.querySelectorAll('#mh-sent').forEach((s) => s.addEventListener('change', () => { window.mhState.sentiment = s.value; dash.draw('detail'); dash.draw('detail-count'); }));
+
+let mhResizeT;
+window.addEventListener('resize', () => { clearTimeout(mhResizeT); mhResizeT = setTimeout(() => ['donut', 'trend', 'channels'].forEach((n) => dash.draw(n)), 150); });
+dash._render();
+mhLoad();
 </script>
 </body>
 </html>
