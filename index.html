@@ -121,10 +121,16 @@ a { color: var(--accent); }
 .mh-tablewrap { max-height: 640px; }
 .mh-donut text { fill: var(--color-fg-muted); font-family: var(--font-anthropic-sans); }
 @media (max-width: 520px) { :root { --cds-font-size-title: 24px; } }
+
+.site-nav { display: flex; gap: 4px; margin-bottom: 20px; border-bottom: 1px solid var(--color-border-line); }
+.site-nav a { padding: 8px 14px; font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); text-decoration: none; border-bottom: 2px solid transparent; margin-bottom: -1px; font-weight: 500; }
+.site-nav a[aria-current="page"] { color: var(--color-fg); border-bottom-color: var(--accent); }
+.site-nav a:hover { color: var(--color-fg); }
 </style>
 </head>
 <body>
 <div class="wrap">
+<nav class="site-nav" aria-label="페이지"><a href="index.html" aria-current="page">주간 리포트</a><a href="issues.html">이슈 분석</a></nav>
 <div class="mh">
   <div id="mh-error" class="mh-err" hidden></div>
   <header class="mh-head" id="overview">
