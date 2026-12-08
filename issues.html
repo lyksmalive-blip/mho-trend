@@ -1,0 +1,692 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MHO 커뮤니티 이슈 분석</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.9.0/d3.min.js"></script>
+<style>
+:root {
+  --font-anthropic-sans: 'IBM Plex Sans KR', system-ui, -apple-system, sans-serif;
+  --font-anthropic-serif: 'IBM Plex Sans KR', system-ui, -apple-system, sans-serif;
+  --color-bg: #f7f6f2; --color-panel: #ffffff; --color-fg: #1d1c1a; --color-fg-muted: #6d6a63; --color-border-line: #e4e1d9;
+  --color-ok: #2f8f5b; --color-bad: #c8463d; --color-warn: #c28a12; --accent: #3d5a80;
+  --cds-chart-muted: #b9b4a8; --cds-chart-grid: #ebe8e0; --cds-chart-reference: #55524b; --cds-chart-status-critical: #c8463d;
+  --cds-text-secondary: #6d6a63; --cds-surface-popover: #ffffff; --cds-border: #e4e1d9; --cds-shadow-popover: 0 8px 24px rgba(0,0,0,.10);
+  --cds-radius: 10px; --cds-pad-sm: 6px; --cds-pad-md: 10px; --cds-pad-lg: 16px;
+  --cds-gap-xs: 4px; --cds-gap-sm: 8px; --cds-gap-md: 12px; --cds-gap-lg: 20px; --cds-gap-xl: 36px;
+  --cds-font-size-caption: 13px; --cds-font-size-body: 15px; --cds-font-size-heading: 18px; --cds-font-size-title: 30px;
+  --cds-font-weight-medium: 600;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --color-bg: #161614; --color-panel: #1f1f1c; --color-fg: #ecebe6; --color-fg-muted: #a29f97; --color-border-line: #34332f;
+    --color-ok: #4cb37c; --color-bad: #e0675d; --color-warn: #dba73a; --accent: #7aa2d6;
+    --cds-chart-muted: #5d5a54; --cds-chart-grid: #2a2926; --cds-chart-reference: #c9c6be; --cds-chart-status-critical: #e0675d;
+    --cds-text-secondary: #a29f97; --cds-surface-popover: #262623; --cds-border: #34332f; --cds-shadow-popover: 0 8px 24px rgba(0,0,0,.45);
+  }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--color-bg); color: var(--color-fg); font-family: var(--font-anthropic-sans); font-size: var(--cds-font-size-body); line-height: 1.55; -webkit-font-smoothing: antialiased; }
+a { color: var(--accent); }
+.wrap { max-width: 1120px; margin: 0 auto; padding: 32px 16px 64px; }
+.dash-select { font: inherit; font-size: var(--cds-font-size-caption); color: var(--color-fg); background: var(--color-panel); border: 1px solid var(--color-border-line); border-radius: 8px; padding: 5px 28px 5px 10px; }
+.dash-skeleton { color: transparent !important; background: var(--cds-chart-grid); border-radius: 4px; }
+.mh-err { padding: 12px 16px; border: 1px solid var(--color-bad); color: var(--color-bad); border-radius: var(--cds-radius); background: var(--color-panel); }
+#mh-updated:empty { display: none; }
+
+.mh { font-family: var(--font-anthropic-sans); color: var(--color-fg); display: flex; flex-direction: column; gap: var(--cds-gap-xl); }
+.mh-head { display: flex; flex-direction: column; gap: var(--cds-gap-sm); }
+.mh-kicker { font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); margin: 0; letter-spacing: 0.02em; }
+.mh-head h1 { font-family: var(--font-anthropic-serif); font-weight: 400; font-size: var(--cds-font-size-title); margin: 0; }
+.mh-meta { display: flex; flex-wrap: wrap; align-items: center; gap: var(--cds-gap-sm) var(--cds-gap-lg); font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); }
+.mh-meta b { color: var(--color-fg); font-weight: var(--cds-font-weight-medium); }
+.mh-lede { margin: 0; color: var(--color-fg-muted); line-height: 1.7; }
+.mh-lede b { color: var(--color-fg); font-weight: var(--cds-font-weight-medium); font-variant-numeric: tabular-nums; }
+.mh-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: var(--cds-gap-md); }
+.mh-card { background: var(--color-panel); border: 1px solid var(--color-border-line); border-radius: var(--cds-radius); padding: var(--cds-pad-lg); display: flex; flex-direction: column; gap: var(--cds-gap-xs); min-width: 0; }
+.mh-card-label { font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); }
+.mh-card-num { font-family: var(--font-anthropic-serif); font-weight: 400; font-size: var(--cds-font-size-title); font-variant-numeric: tabular-nums; line-height: 1.2; }
+.mh-card-sub { font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); font-variant-numeric: tabular-nums; }
+.mh-good { color: var(--color-ok); } .mh-bad { color: var(--color-bad); } .mh-warn { color: var(--color-warn); }
+.mh-sec { display: flex; flex-direction: column; gap: var(--cds-gap-sm); }
+.mh-sec-h { display: flex; align-items: baseline; gap: var(--cds-gap-sm); flex-wrap: wrap; }
+.mh-no { font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); font-variant-numeric: tabular-nums; border: 1px solid var(--color-border-line); border-radius: 999px; padding: 0 8px; }
+.mh-sec h2 { font-size: var(--cds-font-size-heading); font-weight: var(--cds-font-weight-medium); margin: 0; }
+.mh-sec h3 { font-size: var(--cds-font-size-body); font-weight: var(--cds-font-weight-medium); margin: 0; }
+.mh-note { font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); margin: 0; line-height: 1.6; }
+.mh-chart { position: relative; min-height: 240px; width: 100%; }
+.mh-chart.mh-short { min-height: 160px; }
+.mh-chart svg { display: block; overflow: visible; }
+.mh-chart text { font-size: var(--cds-font-size-caption); fill: var(--cds-text-secondary); font-family: var(--font-anthropic-sans); }
+.mh-tip { position: absolute; pointer-events: none; background: var(--cds-surface-popover); border: 1px solid var(--cds-border); box-shadow: var(--cds-shadow-popover); border-radius: var(--cds-radius); padding: var(--cds-pad-sm) var(--cds-pad-md); font-size: var(--cds-font-size-caption); line-height: 1.5; white-space: nowrap; z-index: 5; }
+.mh-tip b { font-weight: var(--cds-font-weight-medium); }
+.mh-legend { display: flex; flex-wrap: wrap; gap: var(--cds-gap-md); font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); }
+.mh-legend span::before { content: ""; display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 5px; vertical-align: -1px; background: var(--sw); }
+.mh-bar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--cds-gap-sm); }
+.mh-bar label { font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); }
+.mh-overview { display: grid; grid-template-columns: minmax(180px, 220px) 1fr; gap: var(--cds-gap-lg); align-items: start; }
+@media (max-width: 640px) { .mh-overview { grid-template-columns: 1fr; } }
+.mh-donutbox { display: flex; flex-direction: column; align-items: center; gap: var(--cds-gap-sm); }
+.mh-donut { position: relative; width: 180px; min-height: 180px; }
+.mh-donut svg { display: block; }
+.mh-dlegend { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; font-size: var(--cds-font-size-caption); width: 100%; max-width: 200px; }
+.mh-dlegend li { display: flex; justify-content: space-between; gap: var(--cds-gap-sm); }
+.mh-dlegend li span:first-child::before { content: ""; display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 6px; vertical-align: -1px; background: var(--sw); }
+.mh-dlegend b { font-variant-numeric: tabular-nums; font-weight: var(--cds-font-weight-medium); }
+.mh-sentcols { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: var(--cds-gap-md); }
+.mh-sentcol { display: flex; flex-direction: column; gap: var(--cds-gap-xs); }
+.mh-sentcol h3 { padding-bottom: 4px; border-bottom: 2px solid var(--sw); }
+.mh-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--cds-gap-sm); }
+.mh-list li { display: grid; grid-template-columns: auto 1fr; gap: 2px var(--cds-gap-sm); align-items: baseline; font-size: var(--cds-font-size-body); line-height: 1.5; }
+.mh-list .mh-n { font-variant-numeric: tabular-nums; font-weight: var(--cds-font-weight-medium); min-width: 2.6em; }
+.mh-list .mh-ch { grid-column: 2; font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); }
+.mh-list a { color: inherit; }
+.mh-kw { display: flex; flex-wrap: wrap; gap: var(--cds-gap-xs) var(--cds-gap-md); align-items: baseline; min-height: 80px; padding: var(--cds-pad-md); background: var(--color-panel); border: 1px solid var(--color-border-line); border-radius: var(--cds-radius); }
+.mh-kw span { line-height: 1.3; }
+.mh-kw small { font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); margin-left: 2px; font-variant-numeric: tabular-nums; }
+.mh-mods { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: var(--cds-gap-md); }
+.mh-mod { background: var(--color-panel); border: 1px solid var(--color-border-line); border-radius: var(--cds-radius); padding: var(--cds-pad-lg); display: flex; flex-direction: column; gap: var(--cds-gap-sm); min-width: 0; }
+.mh-mod-h { display: flex; justify-content: space-between; align-items: baseline; gap: var(--cds-gap-sm); }
+.mh-mod-h b { font-weight: var(--cds-font-weight-medium); }
+.mh-mod-n { font-family: var(--font-anthropic-serif); font-size: var(--cds-font-size-heading); font-variant-numeric: tabular-nums; }
+.mh-mod-share { font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); font-variant-numeric: tabular-nums; }
+.mh-mod-bar { display: flex; height: 6px; border-radius: 3px; overflow: hidden; background: var(--cds-chart-grid); }
+.mh-mod ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; font-size: var(--cds-font-size-caption); line-height: 1.5; }
+.mh-mod li b { font-variant-numeric: tabular-nums; font-weight: var(--cds-font-weight-medium); margin-right: 4px; }
+.mh-top5 { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--cds-gap-sm); counter-reset: t5; }
+.mh-top5 li { display: grid; grid-template-columns: 1.8em 1fr auto; gap: var(--cds-gap-sm); align-items: baseline; padding-bottom: var(--cds-gap-sm); border-bottom: 1px solid var(--color-border-line); }
+.mh-top5 li::before { counter-increment: t5; content: counter(t5); font-family: var(--font-anthropic-serif); font-size: var(--cds-font-size-heading); color: var(--color-fg-muted); }
+.mh-top5 .mh-meta2 { font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.mh-top5 a { color: inherit; }
+.mh-tablewrap { overflow-x: auto; border: 1px solid var(--color-border-line); border-radius: var(--cds-radius); }
+.mh-table { width: 100%; border-collapse: collapse; font-size: var(--cds-font-size-body); }
+.mh-table th, .mh-table td { text-align: left; padding: var(--cds-pad-sm) var(--cds-pad-md); border-bottom: 1px solid var(--color-border-line); vertical-align: top; }
+.mh-table th { font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); font-weight: var(--cds-font-weight-medium); background: var(--color-panel); position: sticky; top: 0; }
+.mh-table td.mh-num, .mh-table th.mh-num { text-align: right; font-variant-numeric: tabular-nums; }
+.mh-pill { font-size: var(--cds-font-size-caption); white-space: nowrap; font-weight: var(--cds-font-weight-medium); }
+.mh-empty { color: var(--color-fg-muted); font-size: var(--cds-font-size-caption); padding: var(--cds-pad-sm) 0; }
+.mh-count { font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); font-variant-numeric: tabular-nums; }
+.mh-foot { border-top: 1px solid var(--color-border-line); padding-top: var(--cds-gap-md); display: flex; flex-direction: column; gap: var(--cds-gap-xs); }
+.mh-foot details summary { cursor: pointer; font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); }
+.mh-foot ul { margin: var(--cds-gap-xs) 0 0; padding-left: 1.2em; font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); line-height: 1.7; }
+
+.mh-head h1 { font-weight: 700; letter-spacing: -0.01em; }
+.mh-card-num { font-weight: 600; }
+.mh-mod-n { font-weight: 600; }
+.mh-top5 li::before { font-weight: 600; }
+.mh-tablewrap { max-height: 640px; }
+.mh-donut text { fill: var(--color-fg-muted); font-family: var(--font-anthropic-sans); }
+@media (max-width: 520px) { :root { --cds-font-size-title: 24px; } }
+
+.site-nav { display: flex; gap: 4px; margin-bottom: 20px; border-bottom: 1px solid var(--color-border-line); }
+.site-nav a { padding: 8px 14px; font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); text-decoration: none; border-bottom: 2px solid transparent; margin-bottom: -1px; font-weight: 500; }
+.site-nav a[aria-current="page"] { color: var(--color-fg); border-bottom-color: var(--accent); }
+.site-nav a:hover { color: var(--color-fg); }
+
+.is-tablewrap { max-height: 620px; overflow: auto; border: 1px solid var(--color-border-line); border-radius: var(--cds-radius); background: var(--color-panel); }
+.is-table th[data-k] { cursor: pointer; user-select: none; white-space: nowrap; }
+.is-table th[aria-sort="ascending"]::after { content: " ▲"; font-size: 10px; }
+.is-table th[aria-sort="descending"]::after { content: " ▼"; font-size: 10px; }
+.is-table tbody tr { cursor: pointer; }
+.is-table tbody tr:hover td { background: color-mix(in srgb, var(--accent) 6%, transparent); }
+.is-table tbody tr.is-sel td { background: color-mix(in srgb, var(--accent) 12%, transparent); }
+.is-table td { vertical-align: middle; }
+.is-table td.mh-num { white-space: nowrap; }
+.is-name { display: block; font-weight: 500; }
+.is-grp { display: block; font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); }
+.is-muted { color: var(--color-fg-muted); }
+.is-st { font-size: 12px; font-weight: 600; padding: 2px 8px; border-radius: 999px; white-space: nowrap; border: 1px solid currentColor; }
+.st-new { color: var(--accent); } .st-up { color: var(--color-bad); } .st-keep { color: var(--color-warn); }
+.st-flat { color: var(--color-fg-muted); } .st-down { color: var(--color-ok); } .st-quiet { color: var(--cds-chart-muted); }
+.is-chips { display: inline-flex; flex-wrap: wrap; gap: 6px; margin-left: 8px; }
+.is-chip { font: inherit; font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); background: var(--color-panel); border: 1px solid var(--color-border-line); border-radius: 999px; padding: 3px 10px; cursor: pointer; }
+.is-chip.on { color: var(--color-fg); border-color: var(--accent); background: color-mix(in srgb, var(--accent) 10%, var(--color-panel)); }
+svg .sp-on { fill: var(--accent); } svg .sp-old { fill: var(--cds-chart-muted); } svg .sp-zero { fill: var(--cds-chart-grid); } svg .sp-gap { fill: none; stroke: var(--cds-chart-muted); stroke-dasharray: 2 2; }
+.mh-chart .is-gap { fill: var(--cds-chart-grid); opacity: .7; }
+.mh-chart .is-evband { fill: var(--accent); opacity: .07; }
+.mh-chart .is-evline { stroke: var(--accent); stroke-dasharray: 4 3; }
+.mh-chart text.is-evtext { fill: var(--accent); font-weight: 600; }
+.is-lg-gap::before { background: var(--cds-chart-grid) !important; }
+.is-lg-ev::before { background: var(--accent) !important; width: 2px !important; }
+.is-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.is-list li { display: flex; gap: 12px; padding: 8px 0; border-bottom: 1px solid var(--color-border-line); }
+.is-list .is-n { min-width: 44px; text-align: right; font-weight: 600; font-variant-numeric: tabular-nums; }
+.is-list .is-meta { display: block; font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); }
+.is-ev-cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: var(--cds-gap-lg); margin-top: var(--cds-gap-md); }
+.is-sub { font-weight: 400; color: var(--color-fg-muted); font-size: var(--cds-font-size-caption); }
+.mh-foot li b { color: var(--color-fg); font-weight: 600; }
+.is-table td:first-child { min-width: 150px; }
+@media (max-width: 640px) { .is-table th:nth-child(n+5), .is-table td:nth-child(n+5) { display: none; } .is-table td:first-child { min-width: 120px; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+<nav class="site-nav" aria-label="페이지"><a href="index.html">주간 리포트</a><a href="issues.html" aria-current="page">이슈 분석</a></nav>
+<div class="mh">
+  <div id="mh-error" class="mh-err" hidden></div>
+  <header class="mh-head">
+    <p class="mh-kicker">몬스터헌터 아웃랜더스 · 커뮤니티 동향</p>
+    <h1>MHO 커뮤니티 이슈 분석</h1>
+    <div class="mh-meta">
+      <span>데이터 <b id="is-range">—</b></span>
+      <span id="mh-updated"></span>
+      <span class="mh-bar"><label for="is-ref">기준일</label><select id="is-ref" class="dash-select"></select></span>
+    </div>
+    <p class="mh-lede" id="is-lede">데이터를 불러오는 중입니다.</p>
+  </header>
+
+  <section class="mh-cards" aria-label="이슈 요약">
+    <div class="mh-card"><span class="mh-card-label">추적 중인 이슈</span><span class="mh-card-num" id="k-issues">—</span><span class="mh-card-sub" id="k-issues-s">최근 7일 등장</span></div>
+    <div class="mh-card"><span class="mh-card-label">지속 이슈</span><span class="mh-card-num" id="k-persist">—</span><span class="mh-card-sub">최근 7일 중 4일 이상 등장</span></div>
+    <div class="mh-card"><span class="mh-card-label">급증·신규 이슈</span><span class="mh-card-num" id="k-rise">—</span><span class="mh-card-sub" id="k-rise-s">—</span></div>
+    <div class="mh-card"><span class="mh-card-label">이슈 태깅 커버리지</span><span class="mh-card-num" id="k-cov">—</span><span class="mh-card-sub" id="k-cov-s">—</span></div>
+  </section>
+
+  <section class="mh-sec" id="sec-table">
+    <div class="mh-sec-h"><span class="mh-no">01</span><h2>이슈 현황</h2></div>
+    <p class="mh-note">기준일까지의 누적과 최근 7일, 그 전 7일을 비교합니다. 데이터가 없는 날은 일평균 계산에서 뺍니다. 행을 누르면 아래 02에서 일별 추이를 봅니다. 열 제목을 누르면 정렬됩니다.</p>
+    <div class="mh-bar">
+      <label for="is-grp">분류</label><select id="is-grp" class="dash-select"><option value="">전체</option></select>
+      <span class="is-chips" id="is-status" role="group" aria-label="상태 필터"></span>
+    </div>
+    <div class="mh-tablewrap is-tablewrap">
+      <table class="mh-table is-table">
+        <thead><tr>
+          <th data-k="issue">이슈</th>
+          <th data-k="status">상태</th>
+          <th class="mh-num" data-k="recent">최근 7일</th>
+          <th class="mh-num" data-k="change">변화</th>
+          <th class="mh-num" data-k="total">누적</th>
+          <th class="mh-num" data-k="days">등장 일수</th>
+          <th class="mh-num" data-k="streak">최장 연속</th>
+          <th class="mh-num" data-k="ch">채널</th>
+          <th class="mh-num" data-k="neg">부정 비율</th>
+          <th>최근 21일</th>
+        </tr></thead>
+        <tbody id="is-tbody"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="mh-sec" id="sec-trend">
+    <div class="mh-sec-h"><span class="mh-no">02</span><h2>이슈별 일별 추이</h2></div>
+    <div class="mh-bar"><label for="is-issue">이슈</label><select id="is-issue" class="dash-select"></select></div>
+    <p class="mh-note" id="is-issue-note"></p>
+    <div class="mh-legend" aria-hidden="true">
+      <span style="--sw: var(--color-ok)">긍정</span><span style="--sw: var(--color-bad)">부정</span><span style="--sw: var(--cds-chart-muted)">중립</span>
+      <span class="is-lg-gap">데이터 없음</span><span class="is-lg-ev">일정</span>
+    </div>
+    <div class="mh-chart" id="is-chart"></div>
+    <h3>최근 14일 대표 동향</h3>
+    <ul class="is-list" id="is-recent"></ul>
+  </section>
+
+  <section class="mh-sec" id="sec-event">
+    <div class="mh-sec-h"><span class="mh-no">03</span><h2>업데이트·이벤트 전후 비교</h2></div>
+    <p class="mh-note">기준일부터 7일과, 그 직전 같은 요일 7일을 비교합니다. 한쪽에 데이터가 없는 요일은 양쪽에서 함께 뺍니다. 요일마다 글 양이 달라서 요일을 맞춰 비교합니다.</p>
+    <div class="mh-bar"><label for="is-ev">일정</label><select id="is-ev" class="dash-select"></select></div>
+    <p class="mh-note" id="is-ev-note"></p>
+    <p class="mh-note">막대 색은 변화의 성격입니다. 불만 이슈가 줄거나 호평이 늘면 초록, 불만이 늘거나 호평이 줄면 빨강입니다.</p>
+    <div class="mh-cards" id="is-ev-cards"></div>
+    <div class="is-ev-cols">
+      <div><h3>늘어난 이슈 <span class="is-sub">(일평균 건수)</span></h3><div class="mh-chart mh-short" id="is-ev-up"></div></div>
+      <div><h3>줄어든 이슈 <span class="is-sub">(일평균 건수)</span></h3><div class="mh-chart mh-short" id="is-ev-down"></div></div>
+    </div>
+  </section>
+
+  <footer class="mh-foot">
+    <details>
+      <summary>지표 정의</summary>
+      <ul>
+        <li><b>이슈 태깅</b>: 일별 동향 문구에 키워드 규칙(issue_rules 표)을 우선순위대로 대입해, 처음 맞는 이슈 하나를 붙입니다. 규칙에 걸리지 않으면 '기타'입니다. '게임 정보 공유 및 단순 게시글'처럼 여러 주제를 나열한 단순 행은 키워드 하나 때문에 수백 건이 한 이슈로 잡히는 왜곡이 생겨서 태깅 대상에서 뺍니다.</li>
+        <li><b>커버리지</b>: 태깅 대상 건수 중 '기타'가 아닌 이슈에 붙은 건수의 비율입니다.</li>
+        <li><b>최근 7일 / 이전 7일</b>: 기준일 포함 7일과 그 앞 7일입니다. <b>변화</b>는 두 기간의 일평균(데이터가 있는 날만 나눔) 비율입니다.</li>
+        <li><b>등장 일수</b>: 기준일까지 이슈가 1건 이상 나온 날 수 / 데이터가 있는 날 수입니다. <b>최장 연속</b>은 데이터가 없는 날을 건너뛰고 센 연속 등장 일수입니다.</li>
+        <li><b>채널</b>: 이슈가 나온 커뮤니티 수입니다. 채널마다 수집 일수가 달라(디시·아카라이브는 매일, 라운지·X·디스코드는 일부) 확산도의 참고값입니다.</li>
+        <li><b>상태</b>: 신규(최근 7일에 처음 등장) → 급증(최근 7일 5건 이상이면서 일평균이 이전 7일의 1.6배 이상이거나 이전 7일 0건) → 잠잠(최근 7일 0건) → 감소(이전 7일 5건 이상이고 일평균이 절반 이하) → 지속(최근 7일 중 4일 이상 등장) → 유지 순으로 먼저 맞는 것을 표시합니다.</li>
+        <li><b>전후 비교</b>: 일정 시작일부터 7일과 직전 같은 요일 7일을 짝지어 비교합니다. 양쪽 모두 데이터가 있는 요일만 씁니다. 부정 비율은 단순 게시글을 뺀 긍정·중립·부정 합계 기준입니다. 일평균 동향 건수는 단순 게시글을 포함한 전체 건수입니다.</li>
+        <li>건수는 동향 행에 묶인 게시글 수의 합입니다. 한 게시글은 한 행에만 배정됩니다.</li>
+      </ul>
+    </details>
+  </footer>
+</div>
+</div>
+<script>
+/* ── MHO 커뮤니티 이슈 분석 (Supabase 공개 읽기 키: 읽기만 가능) ── */
+const API = 'https://rgxhyhuvlljmknaseqbw.supabase.co/rest/v1';
+const KEY = 'sb_publishable_FXaA1vcQujb69piHpQvbmQ_y1bclQQ3';
+const GAME = 'mho';
+const SIMPLE = /^(게임 정보 공유 및 단순 게시글|게임 관련 게시글 없음)|관련 단순 동향/;
+
+const F = {
+  int: (v) => (v === null || v === undefined || isNaN(v) ? '—' : Math.round(v).toLocaleString('ko-KR')),
+  one: (v) => (v === null || v === undefined || isNaN(v) ? '—' : (Math.round(v * 10) / 10).toLocaleString('ko-KR')),
+  pct: (v) => (v === null || v === undefined || isNaN(v) ? '—' : (v * 100).toFixed(1) + '%'),
+};
+const WD = ['일', '월', '화', '수', '목', '금', '토'];
+const toD = (s) => new Date(s + 'T00:00:00Z');
+const iso = (d) => d.toISOString().slice(0, 10);
+const add = (s, n) => { const d = toD(s); d.setUTCDate(d.getUTCDate() + n); return iso(d); };
+const md = (s) => { const d = toD(s); return `${d.getUTCMonth() + 1}/${d.getUTCDate()}`; };
+const mdw = (s) => `${md(s)}(${WD[toD(s).getUTCDay()]})`;
+const range = (a, b) => { const out = []; for (let s = a; s <= b; s = add(s, 1)) out.push(s); return out; };
+const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
+
+async function get(path) {
+  const r = await fetch(API + path, {headers: {apikey: KEY}});
+  if (!r.ok) throw new Error(`데이터를 불러오지 못했습니다 (${r.status})`);
+  return r.json();
+}
+async function getAll(path, page = 1000) {
+  const out = [];
+  for (let off = 0; off < 50000; off += page) {
+    const rows = await get(`${path}&limit=${page}&offset=${off}`);
+    out.push(...rows);
+    if (rows.length < page) break;
+  }
+  return out;
+}
+
+const S = {items: [], daily: new Map(), events: [], observed: new Set(), all: [], ref: null, stats: [],
+  sortK: 'recent', sortDir: -1, grp: '', status: '', issue: null, ev: null};
+
+const STATUS = {
+  '신규': {cls: 'st-new', order: 0}, '급증': {cls: 'st-up', order: 1}, '지속': {cls: 'st-keep', order: 2},
+  '유지': {cls: 'st-flat', order: 3}, '감소': {cls: 'st-down', order: 4}, '잠잠': {cls: 'st-quiet', order: 5},
+};
+
+/* ── 계산 ── */
+function obsIn(a, b) { return range(a, b).filter((d) => S.observed.has(d)); }
+
+function computeStats() {
+  const ref = S.ref;
+  const recentDays = obsIn(add(ref, -6), ref), prevDays = obsIn(add(ref, -13), add(ref, -7));
+  const obsToRef = S.all.filter((d) => d <= ref && S.observed.has(d));
+  const by = new Map();
+  for (const r of S.items) {
+    if (r.date > ref || r.issue === '기타') continue;
+    let g = by.get(r.issue);
+    if (!g) { g = {issue: r.issue, grp: r.grp, total: 0, neg: 0, perDay: new Map(), chans: new Set(), first: r.date, last: r.date}; by.set(r.issue, g); }
+    g.total += r.post_count;
+    if (r.sentiment === '부정') g.neg += r.post_count;
+    g.perDay.set(r.date, (g.perDay.get(r.date) || 0) + r.post_count);
+    g.chans.add(r.channel);
+    if (r.date < g.first) g.first = r.date;
+    if (r.date > g.last) g.last = r.date;
+  }
+  const rs = new Set(recentDays), ps = new Set(prevDays);
+  S.stats = [...by.values()].map((g) => {
+    let recent = 0, prev = 0, rDays = 0;
+    for (const [d, n] of g.perDay) { if (rs.has(d)) { recent += n; if (n > 0) rDays++; } if (ps.has(d)) prev += n; }
+    const rAvg = recentDays.length ? recent / recentDays.length : null;
+    const pAvg = prevDays.length ? prev / prevDays.length : null;
+    let streak = 0, cur = 0;
+    for (const d of obsToRef) { if (g.perDay.get(d) > 0) { cur++; streak = Math.max(streak, cur); } else cur = 0; }
+    const days = obsToRef.filter((d) => g.perDay.get(d) > 0).length;
+    let status;
+    if (g.first >= add(ref, -6)) status = '신규';
+    else if (recent >= 5 && ((pAvg > 0 && rAvg >= 1.6 * pAvg) || prev === 0)) status = '급증';
+    else if (recent === 0) status = '잠잠';
+    else if (prev >= 5 && rAvg <= 0.5 * pAvg) status = '감소';
+    else if (rDays >= 4) status = '지속';
+    else status = '유지';
+    const change = pAvg > 0 ? rAvg / pAvg - 1 : null;
+    return {...g, recent, prev, rAvg, pAvg, rDays, change, streak, days, obsDays: obsToRef.length, ch: g.chans.size,
+      negShare: g.total ? g.neg / g.total : null, status};
+  });
+  S.recentDays = recentDays; S.prevDays = prevDays;
+}
+
+/* ── 상단 ── */
+function drawHead() {
+  const st = S.stats;
+  const active = st.filter((s) => s.recent > 0);
+  const persist = st.filter((s) => s.status === '지속');
+  const rise = st.filter((s) => s.status === '급증' || s.status === '신규');
+  document.getElementById('k-issues').textContent = F.int(active.length);
+  document.getElementById('k-issues-s').textContent = `전체 ${st.length}개 이슈 중 최근 7일 등장`;
+  document.getElementById('k-persist').textContent = F.int(persist.length);
+  document.getElementById('k-rise').textContent = F.int(rise.length);
+  document.getElementById('k-rise-s').textContent = rise.length ? rise.slice().sort((a, b) => b.recent - a.recent).slice(0, 2).map((s) => s.issue).join(', ') : '해당 없음';
+  const upto = S.items.filter((r) => r.date <= S.ref);
+  const all = upto.reduce((a, r) => a + r.post_count, 0);
+  const tagged = upto.filter((r) => r.issue !== '기타').reduce((a, r) => a + r.post_count, 0);
+  document.getElementById('k-cov').textContent = F.pct(all ? tagged / all : null);
+  document.getElementById('k-cov-s').textContent = `단순 게시글 제외 ${F.int(all)}건 중 ${F.int(tagged)}건`;
+
+  const top = active.slice().sort((a, b) => b.recent - a.recent)[0];
+  const longest = st.slice().sort((a, b) => b.streak - a.streak || b.total - a.total)[0];
+  const lede = document.getElementById('is-lede');
+  lede.replaceChildren();
+  const b = (t) => el('b', null, t);
+  lede.append(`${mdw(add(S.ref, -6))} ~ ${mdw(S.ref)} 기준, 가장 많이 언급된 이슈는 `);
+  if (top) lede.append(b(`'${top.issue}'`), `(${F.int(top.recent)}건)이고, `);
+  if (longest) lede.append(`가장 오래 이어진 이슈는 `, b(`'${longest.issue}'`), `(연속 ${longest.streak}일)입니다. `);
+  lede.append(`지속 이슈 `, b(`${persist.length}개`), `, 급증·신규 이슈 `, b(`${rise.length}개`), `입니다.`);
+}
+
+/* ── 01 이슈 현황 ── */
+function spark(g) {
+  const days = range(add(S.ref, -20), S.ref);
+  const W = 120, H = 26, bw = W / days.length;
+  const max = Math.max(1, ...days.map((d) => g.perDay.get(d) || 0));
+  const ns = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(ns, 'svg');
+  svg.setAttribute('width', W); svg.setAttribute('height', H); svg.setAttribute('aria-hidden', 'true');
+  days.forEach((d, i) => {
+    const r = document.createElementNS(ns, 'rect');
+    if (!S.observed.has(d)) { r.setAttribute('class', 'sp-gap'); r.setAttribute('y', H - 3); r.setAttribute('height', 3); }
+    else { const v = g.perDay.get(d) || 0; const h = v ? Math.max(2, (v / max) * (H - 2)) : 1; r.setAttribute('y', H - h); r.setAttribute('height', h); r.setAttribute('class', v ? (d >= add(S.ref, -6) ? 'sp-on' : 'sp-old') : 'sp-zero'); }
+    r.setAttribute('x', i * bw + 0.5); r.setAttribute('width', Math.max(1, bw - 1.5));
+    svg.appendChild(r);
+  });
+  return svg;
+}
+
+function drawTable() {
+  const tb = document.getElementById('is-tbody');
+  let rows = S.stats.filter((s) => (!S.grp || s.grp === S.grp) && (!S.status || s.status === S.status));
+  const k = S.sortK, dir = S.sortDir;
+  const val = (s) => (k === 'status' ? STATUS[s.status].order : k === 'neg' ? s.negShare : k === 'issue' ? s.issue : s[k]);
+  rows.sort((a, b) => { const x = val(a), y = val(b); if (x === y) return b.recent - a.recent; if (x === null) return 1; if (y === null) return -1; return (x > y ? 1 : -1) * dir; });
+  tb.replaceChildren();
+  if (!rows.length) { const tr = el('tr'); const td = el('td', 'mh-empty', '조건에 맞는 이슈가 없습니다.'); td.colSpan = 10; tr.appendChild(td); tb.appendChild(tr); return; }
+  for (const s of rows) {
+    const tr = el('tr', s.issue === S.issue ? 'is-sel' : '');
+    tr.tabIndex = 0;
+    tr.addEventListener('click', () => selectIssue(s.issue, true));
+    tr.addEventListener('keydown', (e) => { if (e.key === 'Enter') selectIssue(s.issue, true); });
+    const t1 = el('td'); t1.append(el('span', 'is-name', s.issue), el('span', 'is-grp', s.grp)); tr.appendChild(t1);
+    const t2 = el('td'); t2.appendChild(el('span', 'is-st ' + STATUS[s.status].cls, s.status)); tr.appendChild(t2);
+    tr.appendChild(el('td', 'mh-num', F.int(s.recent)));
+    const ch = el('td', 'mh-num');
+    if (s.change === null) { ch.textContent = s.recent ? '이전 0건' : '—'; ch.classList.add('is-muted'); }
+    else { ch.textContent = (s.change > 0 ? '+' : s.change < 0 ? '−' : '') + Math.abs(Math.round(s.change * 100)) + '%'; ch.classList.add(s.change >= 0.6 ? 'mh-bad' : s.change <= -0.5 ? 'mh-good' : 'is-muted'); }
+    tr.appendChild(ch);
+    tr.appendChild(el('td', 'mh-num', F.int(s.total)));
+    tr.appendChild(el('td', 'mh-num', `${s.days}/${s.obsDays}`));
+    tr.appendChild(el('td', 'mh-num', `${s.streak}일`));
+    tr.appendChild(el('td', 'mh-num', String(s.ch)));
+    tr.appendChild(el('td', 'mh-num', s.grp === '호평' ? '—' : F.pct(s.negShare)));
+    const t9 = el('td'); t9.appendChild(spark(s)); tr.appendChild(t9);
+    tb.appendChild(tr);
+  }
+  document.querySelectorAll('.is-table th[data-k]').forEach((th) => {
+    th.setAttribute('aria-sort', th.dataset.k === k ? (dir > 0 ? 'ascending' : 'descending') : 'none');
+  });
+}
+
+function drawChips() {
+  const box = document.getElementById('is-status');
+  box.replaceChildren();
+  const counts = {};
+  S.stats.forEach((s) => { counts[s.status] = (counts[s.status] || 0) + 1; });
+  const mk = (v, label) => {
+    const b = el('button', 'is-chip' + (S.status === v ? ' on' : ''), label);
+    b.type = 'button'; b.setAttribute('aria-pressed', S.status === v);
+    b.addEventListener('click', () => { S.status = S.status === v ? '' : v; drawChips(); drawTable(); });
+    box.appendChild(b);
+  };
+  mk('', `전체 ${S.stats.length}`);
+  Object.keys(STATUS).forEach((st) => { if (counts[st]) mk(st, `${st} ${counts[st]}`); });
+}
+
+/* ── 02 이슈별 추이 ── */
+function selectIssue(name, scroll) {
+  S.issue = name;
+  document.getElementById('is-issue').value = name;
+  drawTable(); drawIssue();
+  if (scroll) document.getElementById('sec-trend').scrollIntoView({behavior: 'smooth', block: 'start'});
+}
+
+function drawIssue() {
+  const box = document.getElementById('is-chart');
+  box.replaceChildren();
+  const s = S.stats.find((x) => x.issue === S.issue);
+  const note = document.getElementById('is-issue-note');
+  if (!s) { note.textContent = ''; return; }
+  note.textContent = `${s.grp} · 누적 ${F.int(s.total)}건 · 첫 등장 ${mdw(s.first)} · 최근 등장 ${mdw(s.last)} · ${s.ch}개 채널 · 상태 '${s.status}'`;
+  const days = S.all.filter((d) => d <= S.ref);
+  const rows = days.map((d) => {
+    const o = {date: d, '긍정': 0, '부정': 0, '중립': 0, obs: S.observed.has(d)};
+    for (const r of S.items) if (r.issue === s.issue && r.date === d) o[r.sentiment] += r.post_count;
+    return o;
+  });
+  const W = box.clientWidth || 640, H = 230, m = {t: 26, r: 8, b: 26, l: 34};
+  const x = d3.scaleBand().domain(days).range([m.l, W - m.r]).padding(0.18);
+  const max = d3.max(rows, (r) => r['긍정'] + r['부정'] + r['중립']) || 1;
+  const y = d3.scaleLinear().domain([0, max]).nice(4).range([H - m.b, m.t]);
+  const svg = d3.select(box).append('svg').attr('width', W).attr('height', H).attr('role', 'img')
+    .attr('aria-label', `${s.issue} 일별 건수 막대 차트`);
+  svg.append('g').selectAll('line').data(y.ticks(4)).join('line')
+    .attr('x1', m.l).attr('x2', W - m.r).attr('y1', y).attr('y2', y).style('stroke', 'var(--cds-chart-grid)');
+  svg.append('g').selectAll('text').data(y.ticks(4)).join('text')
+    .attr('x', m.l - 6).attr('y', (v) => y(v) + 4).attr('text-anchor', 'end').text((v) => F.int(v));
+  svg.append('g').selectAll('rect').data(rows.filter((r) => !r.obs)).join('rect')
+    .attr('class', 'is-gap').attr('x', (r) => x(r.date)).attr('width', x.bandwidth()).attr('y', m.t).attr('height', H - m.b - m.t);
+  let lastLabel = -1e9;
+  for (const ev of S.events) {
+    const a = ev.start_date, b = ev.end_date || ev.start_date;
+    if (a > S.ref || b < days[0]) continue;
+    const a2 = a < days[0] ? days[0] : a, b2 = b > S.ref ? S.ref : b;
+    if (ev.end_date) svg.append('rect').attr('class', 'is-evband').attr('x', x(a2)).attr('width', x(b2) + x.bandwidth() - x(a2)).attr('y', m.t).attr('height', H - m.b - m.t);
+    if (a >= days[0]) {
+      const xx = x(a) - (x.step() - x.bandwidth()) / 2;
+      svg.append('line').attr('class', 'is-evline').attr('x1', xx).attr('x2', xx).attr('y1', m.t - 4).attr('y2', H - m.b);
+      const label = ev.name.replace(/ \(.*\)/, '');
+      if (xx - lastLabel > label.length * 12 + 8) { svg.append('text').attr('class', 'is-evtext').attr('x', xx + 3).attr('y', m.t - 8).text(label); lastLabel = xx; }
+      else svg.append('text').attr('class', 'is-evtext').attr('x', xx - 4).attr('y', m.t + 8).text('▾').append('title').text(label);
+    }
+  }
+  const keys = ['긍정', '부정', '중립'];
+  const color = {'긍정': 'var(--color-ok)', '부정': 'var(--color-bad)', '중립': 'var(--cds-chart-muted)'};
+  const stack = d3.stack().keys(keys)(rows);
+  const tip = el('div', 'mh-tip'); tip.hidden = true; box.appendChild(tip);
+  svg.append('g').selectAll('g').data(stack).join('g').style('fill', (sr) => color[sr.key])
+    .selectAll('rect').data((sr) => sr).join('rect')
+    .attr('x', (d) => x(d.data.date)).attr('width', x.bandwidth())
+    .attr('y', (d) => y(d[1])).attr('height', (d) => Math.max(0, y(d[0]) - y(d[1])));
+  svg.append('g').selectAll('rect').data(rows).join('rect')
+    .attr('x', (r) => x(r.date)).attr('width', x.step()).attr('y', m.t).attr('height', H - m.b - m.t).style('fill', 'transparent')
+    .on('mousemove', (e, r) => {
+      tip.hidden = false;
+      tip.replaceChildren(el('b', null, mdw(r.date)), document.createElement('br'),
+        document.createTextNode(r.obs ? `긍정 ${r['긍정']} · 부정 ${r['부정']} · 중립 ${r['중립']}` : '데이터 없음'));
+      const [px, py] = d3.pointer(e, box);
+      tip.style.left = Math.min(px + 12, W - 170) + 'px'; tip.style.top = (py - 10) + 'px';
+    })
+    .on('mouseleave', () => { tip.hidden = true; });
+  const every = Math.ceil(days.length / Math.max(4, Math.floor(W / 56)));
+  svg.append('g').selectAll('text').data(days.filter((d, i) => i % every === 0)).join('text')
+    .attr('x', (d) => x(d) + x.bandwidth() / 2).attr('y', H - 8).attr('text-anchor', 'middle').text(md);
+
+  const list = document.getElementById('is-recent');
+  list.replaceChildren();
+  const from = add(S.ref, -13);
+  const agg = new Map();
+  for (const r of S.items) {
+    if (r.issue !== s.issue || r.date < from || r.date > S.ref) continue;
+    const g = agg.get(r.content) || {content: r.content, sentiment: r.sentiment, n: 0, chans: new Set(), last: r.date, link: r.link};
+    g.n += r.post_count; g.chans.add(r.channel);
+    if (r.date >= g.last) { g.last = r.date; if (r.link) g.link = r.link; }
+    agg.set(r.content, g);
+  }
+  const top = [...agg.values()].sort((a, b) => b.n - a.n).slice(0, 6);
+  if (!top.length) { list.appendChild(el('li', 'mh-empty', '최근 14일에는 이 이슈의 동향이 없습니다.')); return; }
+  for (const g of top) {
+    const li = el('li');
+    li.appendChild(el('span', 'is-n', `${g.n}건`));
+    const body = el('div');
+    if (g.link) { const a = el('a', null, g.content); a.href = g.link; a.target = '_blank'; a.rel = 'noopener'; body.appendChild(a); }
+    else body.appendChild(el('span', null, g.content));
+    body.appendChild(el('span', 'is-meta', `${g.sentiment} · ${[...g.chans].join(' · ')} · 최근 ${md(g.last)}`));
+    li.appendChild(body); list.appendChild(li);
+  }
+}
+
+/* ── 03 전후 비교 ── */
+function eventOptions() {
+  const opts = [];
+  for (const ev of S.events) {
+    opts.push({key: ev.id + ':s', anchor: ev.start_date, label: `${md(ev.start_date)} ${ev.name}${ev.end_date ? ' 시작' : ''}`});
+    if (ev.end_date) opts.push({key: ev.id + ':e', anchor: add(ev.end_date, 1), label: `${md(ev.end_date)} ${ev.name} 종료`, ended: true});
+  }
+  return opts;
+}
+
+function drawEvent() {
+  const opt = eventOptions().find((o) => o.key === S.ev);
+  const cards = document.getElementById('is-ev-cards');
+  const note = document.getElementById('is-ev-note');
+  const up = document.getElementById('is-ev-up'), down = document.getElementById('is-ev-down');
+  cards.replaceChildren(); up.replaceChildren(); down.replaceChildren();
+  if (!opt) return;
+  const maxD = S.all[S.all.length - 1];
+  const post = range(opt.anchor, add(opt.anchor, 6)).filter((d) => d <= maxD);
+  const pairs = post.map((d) => [add(d, -7), d]).filter(([p, q]) => S.observed.has(p) && S.observed.has(q));
+  if (!pairs.length) {
+    note.textContent = `${opt.label}: 비교할 수 있는 같은 요일 데이터가 없습니다. ${opt.anchor <= S.all[0] ? '일정 시작 전 기간이 데이터 수집 시작 전입니다.' : ''}`;
+    return;
+  }
+  const preSet = new Set(pairs.map((p) => p[0])), postSet = new Set(pairs.map((p) => p[1]));
+  const n = pairs.length;
+  const lo = pairs[0][0], hi = pairs[pairs.length - 1][1];
+  const self = S.ev.split(':')[0];
+  const overlap = S.events.filter((e) => String(e.id) !== self && e.start_date <= hi && (e.end_date || e.start_date) >= lo)
+    .map((e) => `${e.name.replace(/ \(.*\)/, '')}(${md(e.start_date)}${e.end_date ? '~' + md(e.end_date) : ''})`);
+  note.textContent = `비교 기간: ${pairs.map((p) => mdw(p[1])).join(', ')} ↔ 직전 같은 요일 (${n}일씩${n < 7 ? ', 데이터가 있는 요일만' : ''}).`
+    + (overlap.length ? ` 비교 기간에 겹친 다른 일정: ${overlap.join(', ')} — 변화에 함께 영향을 줬을 수 있습니다.` : '');
+  const sumDaily = (set, k) => [...set].reduce((a, d) => a + ((S.daily.get(d) || {})[k] || 0), 0);
+  const tPre = sumDaily(preSet, 'total') / n, tPost = sumDaily(postSet, 'total') / n;
+  const sent = (set) => {
+    let pos = 0, neg = 0, neu = 0;
+    for (const r of S.items) if (set.has(r.date)) { if (r.sentiment === '긍정') pos += r.post_count; else if (r.sentiment === '부정') neg += r.post_count; else neu += r.post_count; }
+    const base = pos + neg + neu; return {neg: base ? neg / base : null, pos: base ? pos / base : null};
+  };
+  const sPre = sent(preSet), sPost = sent(postSet);
+  const perIssue = new Map();
+  for (const r of S.items) {
+    if (r.issue === '기타') continue;
+    const inPre = preSet.has(r.date), inPost = postSet.has(r.date);
+    if (!inPre && !inPost) continue;
+    const g = perIssue.get(r.issue) || {issue: r.issue, grp: r.grp, pre: 0, post: 0};
+    if (inPre) g.pre += r.post_count; else g.post += r.post_count;
+    perIssue.set(r.issue, g);
+  }
+  const diffs = [...perIssue.values()].map((g) => ({...g, preAvg: g.pre / n, postAvg: g.post / n, diff: (g.post - g.pre) / n}));
+  const fresh = diffs.filter((g) => g.pre === 0 && g.post > 0);
+
+  const card = (label, a, b, fmt, goodDown) => {
+    const c = el('div', 'mh-card');
+    c.appendChild(el('span', 'mh-card-label', label));
+    c.appendChild(el('span', 'mh-card-num', fmt(b)));
+    let sub = `전 ${fmt(a)}`;
+    let cls = '';
+    if (a !== null && b !== null && a > 0) {
+      const ch = label.includes('비율') ? (b - a) * 100 : (b / a - 1) * 100;
+      sub += ` → 후 ${fmt(b)} (${ch >= 0 ? '+' : '−'}${Math.abs(ch).toFixed(1)}${label.includes('비율') ? '%p' : '%'})`;
+      if (goodDown !== undefined) cls = (ch > 0) === goodDown ? 'mh-bad' : 'mh-good';
+    }
+    c.appendChild(el('span', 'mh-card-sub ' + cls, sub));
+    cards.appendChild(c);
+  };
+  card('일평균 동향 건수', tPre, tPost, F.int);
+  card('부정 비율 (단순 게시글 제외)', sPre.neg, sPost.neg, F.pct, true);
+  card('긍정 비율 (단순 게시글 제외)', sPre.pos, sPost.pos, F.pct, false);
+  const c4 = el('div', 'mh-card');
+  c4.append(el('span', 'mh-card-label', '새로 나타난 이슈'), el('span', 'mh-card-num', F.int(fresh.length)),
+    el('span', 'mh-card-sub', fresh.length ? fresh.sort((a, b) => b.post - a.post).slice(0, 3).map((g) => g.issue).join(', ') : '없음'));
+  cards.appendChild(c4);
+
+  bars(up, diffs.filter((g) => g.diff > 0).sort((a, b) => b.diff - a.diff).slice(0, 7));
+  bars(down, diffs.filter((g) => g.diff < 0).sort((a, b) => a.diff - b.diff).slice(0, 7));
+}
+
+function bars(box, data) {
+  const fill = (d) => ((d.grp === '호평') === (d.diff > 0) ? 'var(--color-ok)' : 'var(--color-bad)');
+  if (!data.length) { box.appendChild(el('p', 'mh-empty', '해당 이슈가 없습니다.')); return; }
+  const W = box.clientWidth || 420, rowH = 30, m = {t: 4, r: 110, b: 4, l: 170};
+  const H = m.t + m.b + rowH * data.length;
+  const max = d3.max(data, (g) => Math.abs(g.diff)) || 1;
+  const x = d3.scaleLinear().domain([0, max]).range([m.l, Math.max(m.l + 40, W - m.r)]);
+  const svg = d3.select(box).append('svg').attr('width', W).attr('height', H).attr('role', 'img').attr('aria-label', '이슈별 일평균 건수 변화 막대 차트');
+  const g = svg.selectAll('g').data(data).join('g').attr('transform', (d, i) => `translate(0,${m.t + i * rowH})`);
+  g.append('text').attr('x', m.l - 8).attr('y', rowH / 2 + 4).attr('text-anchor', 'end').text((d) => (d.issue.length > 14 ? d.issue.slice(0, 14) + '…' : d.issue)).append('title').text((d) => d.issue);
+  g.append('rect').attr('x', m.l).attr('y', 6).attr('height', rowH - 12).attr('rx', 2).attr('width', (d) => Math.max(2, x(Math.abs(d.diff)) - m.l)).style('fill', fill);
+  g.append('text').attr('x', (d) => x(Math.abs(d.diff)) + 6).attr('y', rowH / 2 + 4)
+    .text((d) => `${F.one(d.preAvg)} → ${F.one(d.postAvg)}${d.pre === 0 ? ' (신규)' : ''}`);
+}
+
+/* ── 초기화 ── */
+function bindOnce() {
+  document.getElementById('is-ref').addEventListener('change', (e) => { S.ref = e.target.value; refresh(); });
+  document.getElementById('is-grp').addEventListener('change', (e) => { S.grp = e.target.value; drawTable(); });
+  document.getElementById('is-issue').addEventListener('change', (e) => selectIssue(e.target.value, false));
+  document.getElementById('is-ev').addEventListener('change', (e) => { S.ev = e.target.value; drawEvent(); });
+  document.querySelectorAll('.is-table th[data-k]').forEach((th) => {
+    th.tabIndex = 0;
+    const go = () => { const k = th.dataset.k; if (S.sortK === k) S.sortDir *= -1; else { S.sortK = k; S.sortDir = k === 'issue' || k === 'status' ? 1 : -1; } drawTable(); };
+    th.addEventListener('click', go); th.addEventListener('keydown', (e) => { if (e.key === 'Enter') go(); });
+  });
+  let t; window.addEventListener('resize', () => { clearTimeout(t); t = setTimeout(() => { drawIssue(); drawEvent(); }, 150); });
+}
+
+function refresh() {
+  computeStats();
+  drawHead(); drawChips();
+  const sel = document.getElementById('is-issue');
+  const opts = S.stats.slice().sort((a, b) => b.total - a.total);
+  sel.replaceChildren(...opts.map((s) => { const o = el('option', null, `${s.issue} (${F.int(s.total)}건)`); o.value = s.issue; return o; }));
+  if (!S.issue || !S.stats.some((s) => s.issue === S.issue)) S.issue = (S.stats.slice().sort((a, b) => b.recent - a.recent)[0] || {}).issue;
+  sel.value = S.issue;
+  drawTable(); drawIssue(); drawEvent();
+}
+
+async function load() {
+  try {
+    const [items, daily, events, days] = await Promise.all([
+      getAll(`/trend_item_issue?game_id=eq.${GAME}&select=id,date,channel,sentiment,content,post_count,link,issue,grp&order=date,id`),
+      get(`/daily_anomaly?game_id=eq.${GAME}&channel=eq.${encodeURIComponent('전체')}&select=date,total,positive,negative,neutral&order=date`),
+      get(`/events?game_id=eq.${GAME}&select=id,start_date,end_date,name,kind&order=start_date`),
+      get(`/trend_days?game_id=eq.${GAME}&select=synced_at&order=synced_at.desc.nullslast&limit=1`).catch(() => []),
+    ]);
+    S.items = items.filter((r) => !SIMPLE.test(r.content || '')).map((r) => ({...r, post_count: Number(r.post_count) || 0}));
+    daily.forEach((r) => S.daily.set(r.date, {total: Number(r.total) || 0}));
+    S.events = events;
+    S.observed = new Set([...S.daily.keys(), ...S.items.map((r) => r.date)]);
+    const ds = [...S.observed].sort();
+    if (!ds.length) throw new Error('데이터가 없습니다.');
+    S.all = range(ds[0], ds[ds.length - 1]);
+    S.ref = ds[ds.length - 1];
+    const gaps = S.all.filter((d) => !S.observed.has(d));
+    document.getElementById('is-range').textContent = `${md(ds[0])} ~ ${md(S.ref)}${gaps.length ? ` (데이터 없음 ${gaps.map(md).join(', ')})` : ''}`;
+    const sync = days[0] && days[0].synced_at;
+    if (sync) document.getElementById('mh-updated').textContent = '마지막 갱신 ' + new Date(sync).toLocaleString('ko-KR', {timeZone: 'Asia/Seoul', month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit'});
+    const refSel = document.getElementById('is-ref');
+    refSel.replaceChildren(...ds.slice().reverse().filter((d) => d >= add(ds[0], 6)).map((d) => { const o = el('option', null, mdw(d)); o.value = d; return o; }));
+    refSel.value = S.ref;
+    const grpSel = document.getElementById('is-grp');
+    [...new Set(S.items.filter((r) => r.issue !== '기타').map((r) => r.grp))].sort().forEach((g) => { const o = el('option', null, g); o.value = g; grpSel.appendChild(o); });
+    const evSel = document.getElementById('is-ev');
+    const eo = eventOptions();
+    evSel.replaceChildren(...eo.map((o) => { const op = el('option', null, o.label); op.value = o.key; return op; }));
+    const maxD = S.all[S.all.length - 1];
+    const pick = eo.slice().reverse().find((o) => add(o.anchor, 6) <= maxD && obsIn(add(o.anchor, -7), add(o.anchor, -1)).length >= 5)
+      || eo.slice().reverse().find((o) => o.anchor <= maxD && obsIn(add(o.anchor, -7), add(o.anchor, -1)).length >= 3) || eo[0];
+    S.ev = pick && pick.key; if (S.ev) evSel.value = S.ev;
+    bindOnce();
+    refresh();
+  } catch (e) {
+    console.error(e);
+    const box = document.getElementById('mh-error'); box.hidden = false; box.textContent = e.message;
+    document.getElementById('is-lede').textContent = '';
+  }
+}
+load();
+</script>
+</body>
+</html>
